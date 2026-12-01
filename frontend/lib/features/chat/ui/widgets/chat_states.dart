@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_lottie.dart';
+import '../../../../l10n/app_localizations.dart';
 
-/// Empty list: icon + title + sentence.
+/// Empty list: animation (or icon) + title + sentence.
 class ChatEmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String message;
+  final String? lottie; // assets/lottie/<name>.json, the icon is shown if it's missing
 
-  const ChatEmptyState({super.key, required this.icon, required this.title, required this.message});
+  const ChatEmptyState({super.key, required this.icon, required this.title, required this.message, this.lottie});
 
   @override
   Widget build(BuildContext context) {
@@ -17,12 +20,10 @@ class ChatEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(color: context.colors.surfaceLow, shape: BoxShape.circle),
-              child: Icon(icon, size: 44, color: context.colors.primary),
-            ),
+            if (lottie != null)
+              AppLottie(lottie!, size: 160, fallback: _iconCircle(context))
+            else
+              _iconCircle(context),
             const SizedBox(height: 20),
             Text(
               title,
@@ -40,6 +41,13 @@ class ChatEmptyState extends StatelessWidget {
       ),
     );
   }
+
+  Widget _iconCircle(BuildContext context) => Container(
+        width: 96,
+        height: 96,
+        decoration: BoxDecoration(color: context.colors.surfaceLow, shape: BoxShape.circle),
+        child: Icon(icon, size: 44, color: context.colors.primary),
+      );
 }
 
 /// Error message + Retry button.
@@ -74,7 +82,7 @@ class ChatErrorState extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 20),
-              label: const Text('Retry'),
+              label: Text(AppLocalizations.of(context).commonRetry),
             ),
           ],
         ),

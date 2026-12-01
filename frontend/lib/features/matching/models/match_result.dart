@@ -1,14 +1,14 @@
 import '../../auth/models/public_user.dart';
 
-/// Criteria in display order, with their labels.
-const matchCriteriaLabels = {
-  'budget': 'Budget',
-  'sleep_schedule': 'Sleep schedule',
-  'cleanliness': 'Cleanliness',
-  'noise_tolerance': 'Noise tolerance',
-  'smoking': 'Smoking',
-  'distance': 'Distance',
-};
+/// Criteria in display order.
+const matchCriteria = [
+  'budget',
+  'sleep_schedule',
+  'cleanliness',
+  'noise_tolerance',
+  'smoking',
+  'distance',
+];
 
 /// One line of the score breakdown, e.g. budget: 20.8 / 25 points.
 class MatchCriterion {
@@ -30,7 +30,6 @@ class MatchCriterion {
     this.km,
   });
 
-  String get label => matchCriteriaLabels[key] ?? key;
   double get ratio => max == 0 ? 0 : (points / max).clamp(0, 1).toDouble();
 
   factory MatchCriterion.fromJson(String key, Map<String, dynamic> json) => MatchCriterion(
@@ -49,7 +48,7 @@ class MatchResult {
   final PublicUser user;
   final String? city;
   final int score; // 0-100
-  final List<MatchCriterion> breakdown; // in matchCriteriaLabels order
+  final List<MatchCriterion> breakdown; // in matchCriteria order
   final String explanation;
   final DateTime computedAt;
   final bool compatible; // detail only (true in the list)
@@ -69,7 +68,7 @@ class MatchResult {
   factory MatchResult.fromJson(Map<String, dynamic> json) {
     final raw = (json['breakdown'] as Map?)?.cast<String, dynamic>() ?? const {};
     final breakdown = [
-      for (final key in matchCriteriaLabels.keys)
+      for (final key in matchCriteria)
         if (raw[key] is Map) MatchCriterion.fromJson(key, (raw[key] as Map).cast<String, dynamic>()),
     ];
     return MatchResult(

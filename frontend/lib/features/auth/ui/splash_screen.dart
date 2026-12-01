@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_lottie.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/l10n/text_spacing.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -32,6 +35,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -49,9 +53,9 @@ class _SplashScreenState extends State<SplashScreen> {
               Container(color: context.colors.primary),
 
               // Decorative top-left circle
-              Positioned(
+              PositionedDirectional(
                 top: -120,
-                left: -120,
+                start: -120,
                 child: Container(
                   width: 320,
                   height: 320,
@@ -64,9 +68,9 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
 
               // Decorative bottom-right circle
-              Positioned(
+              PositionedDirectional(
                 bottom: -100,
-                right: -100,
+                end: -100,
                 child: Container(
                   width: 300,
                   height: 300,
@@ -122,7 +126,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
                     // Tagline
                     Text(
-                      'Find your next home',
+                      l10n.authSplashSubtitle,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
@@ -132,25 +136,28 @@ class _SplashScreenState extends State<SplashScreen> {
 
                     const Spacer(flex: 3),
 
-                    // Spinner
-                    const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        valueColor:
-                            AlwaysStoppedAnimation(Colors.white),
+                    // Loading animation (spinner if the Lottie file is missing)
+                    const AppLottie(
+                      'splash',
+                      size: 110,
+                      fallback: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation(Colors.white),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     // Bottom tagline
                     Text(
-                      'SHARED LIVING SIMPLIFIED',
+                      l10n.authSplashTagline,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
-                        letterSpacing: 2,
+                        letterSpacing: letterSpacingFor(context, 2),
                         fontWeight: FontWeight.w500,
                         color: Colors.white.withValues(alpha: 0.45),
                       ),

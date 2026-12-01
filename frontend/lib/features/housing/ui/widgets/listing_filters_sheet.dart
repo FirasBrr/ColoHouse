@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/errors/auth_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../models/listing_filters.dart';
 
@@ -29,20 +32,6 @@ class ListingFiltersSheet extends ConsumerStatefulWidget {
 
 class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
   static const _maxRadiusKm = 50.0;
-
-  static const _roomTypeLabels = {
-    null: 'Any',
-    'private': 'Private',
-    'shared': 'Shared',
-    'studio': 'Studio',
-  };
-
-  static const _sortLabels = {
-    'newest': 'Newest first',
-    'rent': 'Price: low to high',
-    '-rent': 'Price: high to low',
-    'distance': 'Distance from city center',
-  };
 
   int? _cityId;
   String? _roomType;
@@ -114,7 +103,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
     final minRent = int.tryParse(_minRent.text.trim());
     final maxRent = int.tryParse(_maxRent.text.trim());
     if (minRent != null && maxRent != null && minRent > maxRent) {
-      setState(() => _rentError = 'Min rent must be lower than max rent');
+      setState(() => _rentError = AppLocalizations.of(context).homeFilterRentError);
       return;
     }
     Navigator.of(context).pop(widget.initial.copyWith(
@@ -130,9 +119,24 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final citiesAsync = ref.watch(cityListProvider);
     final hasCity = _cityId != null;
     final media = MediaQuery.of(context);
+
+    final roomTypeLabels = <String?, String>{
+      null: l10n.homeFilterAny,
+      'private': l10n.homeRoomPrivate,
+      'shared': l10n.homeRoomShared,
+      'studio': l10n.homeRoomStudio,
+    };
+
+    final sortLabels = {
+      'newest': l10n.homeSortNewest,
+      'rent': l10n.homeSortPriceLow,
+      '-rent': l10n.homeSortPriceHigh,
+      'distance': l10n.homeSortDistance,
+    };
 
     return Padding(
       // Stay above the keyboard while typing a price
@@ -149,10 +153,10 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
               decoration: BoxDecoration(color: context.colors.outlineVariant, borderRadius: BorderRadius.circular(99)),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 8),
               child: Row(
                 children: [
-                  Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.colors.onSurface)),
+                  Text(l10n.homeFilters, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.colors.onSurface)),
                   const Spacer(),
                   IconButton(
                     icon: Icon(Icons.close, color: context.colors.onSurfaceVariant),
@@ -170,17 +174,17 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // ===== CITY =====
-                    const _SectionLabel('City'),
+                    _SectionLabel(l10n.homeCity),
                     citiesAsync.when(
                       loading: () => const LinearProgressIndicator(),
-                      error: (e, _) => Text('Could not load cities: $e', style: TextStyle(color: context.colors.error)),
+                      error: (e, _) => Text(e is AuthException ? e.message : l10n.homeCitiesLoadError, style: TextStyle(color: context.colors.error)),
                       data: (cities) => DropdownButtonFormField<int?>(
                         key: ValueKey('city-$_cityId'), // Rebuild after Reset
                         initialValue: cities.any((c) => c.id == _cityId) ? _cityId : null,
                         isExpanded: true,
                         decoration: const InputDecoration(prefixIcon: Icon(Icons.location_city, size: 20)),
                         items: [
-                          const DropdownMenuItem<int?>(value: null, child: Text('Any city')),
+                          DropdownMenuItem<int?>(value: null, child: Text(l10n.homeFilterAnyCity)),
                           ...cities.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
                         ],
                         onChanged: _setCity,
@@ -189,11 +193,11 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                     const SizedBox(height: 20),
 
                     // ===== ROOM TYPE =====
-                    const _SectionLabel('Room type'),
+                    _SectionLabel(l10n.homeRoomType),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: _roomTypeLabels.entries.map((e) {
+                      children: roomTypeLabels.entries.map((e) {
                         final selected = _roomType == e.key;
                         return ChoiceChip(
                           label: Text(e.value),
@@ -214,26 +218,26 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                     const SizedBox(height: 20),
 
                     // ===== PRICE =====
-                    const _SectionLabel('Monthly rent (TND)'),
+                    _SectionLabel(l10n.homeFilterMonthlyRent),
                     Row(
                       children: [
-                        Expanded(child: _rentField(_minRent, 'Min')),
+                        Expanded(child: _rentField(_minRent, l10n.homeFilterMin, '0')),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text('-', style: TextStyle(color: context.colors.outline, fontSize: 18)),
                         ),
-                        Expanded(child: _rentField(_maxRent, 'Max')),
+                        Expanded(child: _rentField(_maxRent, l10n.homeFilterMax, l10n.homeFilterNoLimit)),
                       ],
                     ),
                     if (_rentError != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 6, left: 4),
+                        padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
                         child: Text(_rentError!, style: TextStyle(color: context.colors.error, fontSize: 12)),
                       ),
                     const SizedBox(height: 20),
 
                     // ===== AVAILABILITY =====
-                    const _SectionLabel('Available by'),
+                    _SectionLabel(l10n.homeFilterAvailableBy),
                     InkWell(
                       onTap: _pickDate,
                       borderRadius: BorderRadius.circular(12),
@@ -248,7 +252,9 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                                 ),
                         ),
                         child: Text(
-                          _availableBy == null ? 'Any date' : ListingFilters.formatDate(_availableBy!),
+                          _availableBy == null
+                              ? l10n.homeFilterAnyDate
+                              : DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(_availableBy!),
                           style: TextStyle(fontSize: 16, color: _availableBy == null ? context.colors.outline : context.colors.onSurface),
                         ),
                       ),
@@ -256,7 +262,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                     const SizedBox(height: 20),
 
                     // ===== DISTANCE =====
-                    const _SectionLabel('Distance'),
+                    _SectionLabel(l10n.homeFilterDistance),
                     Row(
                       children: [
                         Icon(Icons.radar, size: 18, color: hasCity ? context.colors.primary : context.colors.outline),
@@ -264,10 +270,10 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                         Expanded(
                           child: Text(
                             !hasCity
-                                ? 'Choose a city to search by distance'
+                                ? l10n.homeFilterChooseCity
                                 : _radiusKm == null
-                                    ? 'Any distance'
-                                    : 'Within ${_radiusKm!.round()} km of the city center',
+                                    ? l10n.homeFilterAnyDistance
+                                    : l10n.homeFilterWithinKm(_radiusKm!.round()),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -283,13 +289,13 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                       max: _maxRadiusKm,
                       divisions: _maxRadiusKm.toInt(),
                       activeColor: context.colors.primary,
-                      label: _radiusKm == null ? 'Any' : '${_radiusKm!.round()} km',
+                      label: _radiusKm == null ? l10n.homeFilterAny : l10n.homeKm('${_radiusKm!.round()}'),
                       onChanged: hasCity ? (v) => setState(() => _radiusKm = v == 0 ? null : v) : null,
                     ),
                     const SizedBox(height: 12),
 
                     // ===== SORT =====
-                    const _SectionLabel('Sort by'),
+                    _SectionLabel(l10n.homeFilterSortBy),
                     DropdownButtonFormField<String>(
                       key: ValueKey('sort-$_ordering-$hasCity'), // Rebuild when Distance appears / disappears
                       initialValue: _ordering,
@@ -297,7 +303,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                       decoration: const InputDecoration(prefixIcon: Icon(Icons.sort, size: 20)),
                       items: [
                         for (final o in ListingFilters.orderings)
-                          if (o != 'distance' || hasCity) DropdownMenuItem(value: o, child: Text(_sortLabels[o]!)),
+                          if (o != 'distance' || hasCity) DropdownMenuItem(value: o, child: Text(sortLabels[o]!)),
                       ],
                       onChanged: (v) => setState(() => _ordering = v ?? 'newest'),
                     ),
@@ -323,7 +329,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                           side: BorderSide(color: context.colors.outlineVariant),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: const Text('Reset', style: TextStyle(fontWeight: FontWeight.w600)),
+                        child: Text(l10n.homeFilterReset, style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -331,7 +337,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
                       flex: 2,
                       child: FilledButton(
                         onPressed: _apply,
-                        child: const Text('Apply filters'),
+                        child: Text(l10n.homeFilterApply),
                       ),
                     ),
                   ],
@@ -344,7 +350,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
     );
   }
 
-  Widget _rentField(TextEditingController controller, String label) {
+  Widget _rentField(TextEditingController controller, String label, String hint) {
     return TextField(
       controller: controller,
       keyboardType: TextInputType.number,
@@ -352,7 +358,7 @@ class _ListingFiltersSheetState extends ConsumerState<ListingFiltersSheet> {
       onChanged: (_) {
         if (_rentError != null) setState(() => _rentError = null);
       },
-      decoration: InputDecoration(labelText: label, hintText: label == 'Min' ? '0' : 'No limit'),
+      decoration: InputDecoration(labelText: label, hintText: hint),
     );
   }
 }

@@ -1,4 +1,8 @@
+import 'dart:ui';
+
 import 'package:dio/dio.dart';
+import '../../l10n/app_localizations.dart';
+import '../l10n/locale_provider.dart';
 
 /// Turns a dio error into a message to show the user (the backend's own message when it sends one).
 String apiErrorMessage(DioException e) {
@@ -15,15 +19,17 @@ String apiErrorMessage(DioException e) {
   // 401 / 403 / 404 / 503 come as {"detail": "..."}
   if (data is Map && data['detail'] is String) return data['detail'] as String;
 
-  if (status == 401) return 'Invalid email or password.';
+  final l10n = lookupAppLocalizations(Locale(AppLanguage.current));
+
+  if (status == 401) return l10n.authErrorInvalidCredentials;
 
   if (e.type == DioExceptionType.connectionTimeout ||
       e.type == DioExceptionType.connectionError) {
-    return 'Cannot reach the server. Is the backend running?';
+    return l10n.authErrorServerUnreachable;
   }
   if (e.type == DioExceptionType.receiveTimeout) {
-    return 'The server is taking too long to answer. Try again.';
+    return l10n.authErrorServerSlow;
   }
 
-  return 'Something went wrong. Try again.';
+  return l10n.commonError;
 }

@@ -24,6 +24,11 @@ dependencies:
   cloud_firestore: ^7.2.0
   firebase_messaging: ^17.1.0
   flutter_local_notifications: ^23.0.4
+  lottie: ^3.8.2
+  google_mobile_ads: ^9.2.0
+  intl: ^0.20.3
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
@@ -32,3 +37,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Generates AppLocalizations from lib/l10n/*.arb (French / English / Arabic)
+  generate: true
+  assets:
+    - assets/lottie/

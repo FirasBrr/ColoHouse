@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import '../../core/errors/auth_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
+import '../ai/ui/ai_search_sheet.dart';
 import '../auth/providers/auth_provider.dart';
 import '../housing/models/listing_filters.dart';
 import '../housing/ui/widgets/listing_card.dart';
@@ -39,6 +42,21 @@ class _SearchTabState extends ConsumerState<SearchTab> {
     if (result != null && mounted) setState(() => _filters = result);
   }
 
+  // The student describes the room in words, Gemini (backend) fills the filters
+  Future<void> _openAiSearch() async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showAiSearchSheet(context, initialText: _searchController.text.trim());
+    if (result == null || !mounted) return;
+    _searchController.text = result.filters.query;
+    setState(() {
+      _filters = result.filters;
+      _selectedTab = 0;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.byAi ? l10n.aiSearchApplied : l10n.aiSearchFallbackNotice)),
+    );
+  }
+
   Future<void> _refresh() {
     // Unfiltered searches come from listingsProvider, refresh it too
     ref.invalidate(listingsProvider(_filters.query.trim()));
@@ -57,6 +75,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final listingsAsync = ref.watch(searchListingsProvider(_filters));
     final user = ref.watch(authProvider).user;
     final activeFilters = _filters.activeCount;
@@ -86,7 +105,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
                       textInputAction: TextInputAction.search,
                       onSubmitted: (v) => setState(() => _filters = _filters.copyWith(query: v.trim())),
                       decoration: InputDecoration(
-                        hintText: 'Search rooms, areas...',
+                        hintText: l10n.homeSearchHint,
                         prefixIcon: Icon(Icons.search, color: context.colors.primary),
                         suffixIcon: _filters.query.isNotEmpty
                             ? IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () {
@@ -101,6 +120,8 @@ class _SearchTabState extends ConsumerState<SearchTab> {
                   ),
                 ),
                 const SizedBox(width: 12),
+                _buildAiButton(),
+                const SizedBox(width: 8),
                 _buildFilterButton(activeFilters),
               ],
             ),
@@ -120,8 +141,8 @@ class _SearchTabState extends ConsumerState<SearchTab> {
               ),
               child: Row(
                 children: [
-                  _buildTabButton('Rooms & Homes', 0),
-                  _buildTabButton('Roommates', 1),
+                  _buildTabButton(l10n.homeTabRooms, 0),
+                  _buildTabButton(l10n.homeRoommates, 1),
                 ],
               ),
             ),
@@ -138,8 +159,8 @@ class _SearchTabState extends ConsumerState<SearchTab> {
                   Expanded(
                     child: Text(
                       listingsAsync.hasValue
-                          ? '${listingsAsync.value!.length} ${listingsAsync.value!.length == 1 ? 'place' : 'places'} found'
-                          : listingsAsync.isLoading ? 'Searching...' : '',
+                          ? l10n.homePlacesFound(listingsAsync.value!.length)
+                          : listingsAsync.isLoading ? l10n.homeSearching : '',
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
                     ),
                   ),
@@ -147,7 +168,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
                     TextButton(
                       onPressed: () => setState(() => _filters = _filters.cleared()),
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: context.colors.primary),
-                      child: const Text('Clear filters', style: TextStyle(fontWeight: FontWeight.w600)),
+                      child: Text(l10n.homeClearFilters, style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   const SizedBox(width: 4),
                   _buildViewToggle(),
@@ -160,7 +181,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
             child: _selectedTab == 0
                 ? listingsAsync.when(
                     loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Center(child: Text('Error: $e')),
+                    error: (e, _) => Center(child: Text(e is AuthException ? e.message : l10n.homeListingsLoadError)),
                     data: (listings) {
                       if (_showMap) {
                         return ListingsMapView(
@@ -198,6 +219,22 @@ class _SearchTabState extends ConsumerState<SearchTab> {
     );
   }
 
+  Widget _buildAiButton() {
+    return Container(
+      width: 50, height: 50,
+      decoration: BoxDecoration(
+        color: context.colors.surfaceLowest,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: IconButton(
+        icon: Icon(Icons.auto_awesome, color: context.colors.primary),
+        tooltip: AppLocalizations.of(context).aiSearchTooltip,
+        onPressed: _openAiSearch,
+      ),
+    );
+  }
+
   Widget _buildFilterButton(int activeFilters) {
     final active = activeFilters > 0;
     return Stack(
@@ -212,15 +249,15 @@ class _SearchTabState extends ConsumerState<SearchTab> {
           ),
           child: IconButton(
             icon: Icon(Icons.tune, color: active ? Colors.white : context.colors.primary),
-            tooltip: 'Filters',
+            tooltip: AppLocalizations.of(context).homeFilters,
             onPressed: _openFilters,
           ),
         ),
         // Active filter count
         if (active)
-          Positioned(
+          PositionedDirectional(
             top: -6,
-            right: -6,
+            end: -6,
             child: IgnorePointer(
               child: Container(
                 constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -243,6 +280,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
   }
 
   Widget _buildViewToggle() {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -252,8 +290,8 @@ class _SearchTabState extends ConsumerState<SearchTab> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildToggleButton(Icons.view_agenda_outlined, 'List', !_showMap, () => setState(() => _showMap = false)),
-          _buildToggleButton(Icons.map_outlined, 'Map', _showMap, () => setState(() => _showMap = true)),
+          _buildToggleButton(Icons.view_agenda_outlined, l10n.homeViewList, !_showMap, () => setState(() => _showMap = false)),
+          _buildToggleButton(Icons.map_outlined, l10n.homeViewMap, _showMap, () => setState(() => _showMap = true)),
         ],
       ),
     );
@@ -289,6 +327,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
   }
 
   Widget _buildEmptyState(bool hasFilters) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -298,7 +337,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
             Icon(Icons.search_off, size: 48, color: context.colors.outlineVariant),
             const SizedBox(height: 12),
             Text(
-              hasFilters ? 'No listings match these filters.' : 'No listings found.',
+              hasFilters ? l10n.homeNoMatchingListings : l10n.homeNoListingsFound,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
             ),
@@ -306,7 +345,7 @@ class _SearchTabState extends ConsumerState<SearchTab> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => setState(() => _filters = _filters.cleared()),
-                child: Text('Clear filters', style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w600)),
+                child: Text(l10n.homeClearFilters, style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w600)),
               ),
             ],
           ],

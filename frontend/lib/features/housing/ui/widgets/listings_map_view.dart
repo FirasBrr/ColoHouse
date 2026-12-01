@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/listing.dart';
 
 // Map center when there is nothing else to show
@@ -88,6 +89,7 @@ class _ListingsMapViewState extends State<ListingsMapView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final groups = _groups;
     final points = groups.keys.toList();
     final missing = widget.listings.where((l) => !_hasLocation(l)).length;
@@ -134,24 +136,24 @@ class _ListingsMapViewState extends State<ListingsMapView> {
                   ),
               ],
             ),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+            SimpleAttributionWidget(source: Text(l10n.homeMapAttribution)),
           ],
         ),
 
         // Info banners
         if (widget.listings.isEmpty)
-          const _MapBanner(icon: Icons.search_off, text: 'No listings match your search.')
+          _MapBanner(icon: Icons.search_off, text: l10n.homeMapNoResults)
         else if (missing > 0)
           _MapBanner(
             icon: Icons.info_outline,
-            text: missing == 1 ? '1 listing has no location and is only in the list.' : '$missing listings have no location and are only in the list.',
+            text: l10n.homeMapMissingLocation(missing),
           ),
 
         // Selected listing card
         if (selected != null && selected.length == 1)
-          Positioned(
-            left: 16,
-            right: 16,
+          PositionedDirectional(
+            start: 16,
+            end: 16,
             bottom: 28,
             child: _MapListingCard(
               listing: selected.first,
@@ -161,9 +163,9 @@ class _ListingsMapViewState extends State<ListingsMapView> {
           )
         // Several listings at this spot: swipe between their cards
         else if (selected != null)
-          Positioned(
-            left: 0,
-            right: 0,
+          PositionedDirectional(
+            start: 0,
+            end: 0,
             bottom: 16,
             child: _MapListingPager(
               key: ValueKey(_selectedPoint),
@@ -214,10 +216,10 @@ class _MapBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
+    return PositionedDirectional(
       top: 12,
-      left: 16,
-      right: 16,
+      start: 16,
+      end: 16,
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -250,6 +252,7 @@ class _MapListingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final photo = listing.photos.isNotEmpty ? listing.photos.first.image : null;
     final placeholder = Container(
       color: context.colors.surfaceLow,
@@ -299,7 +302,7 @@ class _MapListingCard extends StatelessWidget {
                           child: Text(
                             listing.distanceKm == null
                                 ? listing.cityName
-                                : '${listing.cityName} · ${listing.distanceKm!.toStringAsFixed(1)} km',
+                                : '${listing.cityName} · ${l10n.homeKm(listing.distanceKm!.toStringAsFixed(1))}',
                             style: TextStyle(fontSize: 12, color: context.colors.outline),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -312,7 +315,7 @@ class _MapListingCard extends StatelessWidget {
                       text: TextSpan(
                         children: [
                           TextSpan(text: '${listing.rent} TND', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.colors.primary)),
-                          TextSpan(text: ' / month', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                          TextSpan(text: ' ${l10n.homePerMonth}', style: TextStyle(fontSize: 12, color: context.colors.outline)),
                         ],
                       ),
                     ),
@@ -373,7 +376,7 @@ class _MapListingPagerState extends State<_MapListingPager> {
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))],
           ),
           child: Text(
-            '$count places at this spot · ${_page + 1}/$count',
+            '${AppLocalizations.of(context).homeMapPlacesAtSpot(count)} · ${_page + 1}/$count',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
           ),
         ),

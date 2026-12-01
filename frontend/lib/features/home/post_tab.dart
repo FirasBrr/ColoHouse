@@ -5,7 +5,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/forms/form_validators.dart';
+import '../../core/widgets/app_drawer.dart';
+import '../../core/widgets/success_dialog.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/errors/auth_exception.dart';
 import '../auth/providers/auth_provider.dart';
 import '../auth/ui/widgets/auth_field.dart';
@@ -70,11 +75,11 @@ class _PostTabState extends ConsumerState<PostTab> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_cityId == null) {
-      setState(() => _error = 'Please select a city');
+      setState(() => _error = AppLocalizations.of(context).homePostSelectCity);
       return;
     }
     if (_selectedImages.isEmpty) {
-      setState(() => _error = 'Please add at least one photo');
+      setState(() => _error = AppLocalizations.of(context).homePostPhotoRequired);
       return;
     }
 
@@ -86,8 +91,8 @@ class _PostTabState extends ConsumerState<PostTab> {
       final listingId = await repo.api.createListing(
         title: _title.text.trim(),
         description: _desc.text.trim(),
-        rent: int.parse(_rent.text),
-        deposit: _deposit.text.isEmpty ? 0 : int.parse(_deposit.text),
+        rent: int.parse(_rent.text.trim()),
+        deposit: _deposit.text.trim().isEmpty ? 0 : int.parse(_deposit.text.trim()),
         roomType: _roomType,
         cityId: _cityId!,
         address: _address.text.trim(),
@@ -102,9 +107,9 @@ class _PostTabState extends ConsumerState<PostTab> {
       await repo.api.uploadMultiplePhotos(listingId, paths);
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Listing published successfully!')),
-        );
+        final l10n = AppLocalizations.of(context);
+        await showSuccessDialog(context, title: l10n.postSuccessTitle, message: l10n.postSuccessMessage);
+        if (!mounted) return;
         _title.clear(); _desc.clear(); _rent.clear(); _deposit.clear();
         _address.clear(); _rules.clear();
         setState(() => _selectedImages.clear());
@@ -115,7 +120,7 @@ class _PostTabState extends ConsumerState<PostTab> {
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Error: $e');
+      setState(() => _error = AppLocalizations.of(context).commonError);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -123,13 +128,15 @@ class _PostTabState extends ConsumerState<PostTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final citiesAsync = ref.watch(cityListProvider);
 
     return Scaffold(
       backgroundColor: context.colors.surface,
       appBar: AppBar(
-        title: const Text('Post a Listing'),
+        title: Text(l10n.homePostTitle),
         centerTitle: true,
+        leading: const DrawerMenuButton(),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -149,9 +156,9 @@ class _PostTabState extends ConsumerState<PostTab> {
                 ],
 
                 // ===== PHOTOS SECTION =====
-                const Text('Photos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(l10n.homePostPhotos, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('First photo will be the cover', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                Text(l10n.homePostPhotosHint, style: TextStyle(fontSize: 12, color: context.colors.outline)),
                 const SizedBox(height: 12),
                 
                 // CENTERED PHOTO PICKER
@@ -164,7 +171,7 @@ class _PostTabState extends ConsumerState<PostTab> {
                         // 1. Render Selected Images
                         ...List.generate(_selectedImages.length, (index) {
                           return Padding(
-                            padding: const EdgeInsets.only(right: 12),
+                            padding: const EdgeInsetsDirectional.only(end: 12),
                             child: Stack(
                               children: [
                                 ClipRRect(
@@ -177,16 +184,16 @@ class _PostTabState extends ConsumerState<PostTab> {
                                   ),
                                 ),
                                 if (index == 0)
-                                  Positioned(
-                                    bottom: 4, left: 4,
+                                  PositionedDirectional(
+                                    bottom: 4, start: 4,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(color: context.colors.primary, borderRadius: BorderRadius.circular(8)),
-                                      child: const Text('Cover', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                      child: Text(l10n.homePostCover, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                                     ),
                                   ),
-                                Positioned(
-                                  top: 4, right: 4,
+                                PositionedDirectional(
+                                  top: 4, end: 4,
                                   child: InkWell(
                                     onTap: () => setState(() => _selectedImages.removeAt(index)),
                                     child: Container(
@@ -218,7 +225,7 @@ class _PostTabState extends ConsumerState<PostTab> {
                                 children: [
                                   Icon(Icons.add_a_photo_outlined, color: context.colors.primary, size: 28),
                                   const SizedBox(height: 8),
-                                  Text('Add Photo', style: TextStyle(fontSize: 12, color: context.colors.primary, fontWeight: FontWeight.w600)),
+                                  Text(l10n.homePostAddPhoto, style: TextStyle(fontSize: 12, color: context.colors.primary, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),
@@ -231,32 +238,32 @@ class _PostTabState extends ConsumerState<PostTab> {
 
                 // ===== DETAILS SECTION =====
                 _SectionCard(
-                  title: 'Listing Details',
+                  title: l10n.homePostDetails,
                   children: [
-                    AuthField(controller: _title, label: 'Title', hint: 'e.g. Sunny private room'),
+                    AuthField(controller: _title, label: l10n.homePostTitleLabel, hint: l10n.homePostTitleHint, validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, min: 5, max: 120)),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _desc,
                       maxLines: 3,
-                      decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder(), alignLabelWithHint: true),
-                      validator: (v) => v!.isEmpty ? 'Required' : null,
+                      decoration: InputDecoration(labelText: l10n.homePostDescription, border: const OutlineInputBorder(), alignLabelWithHint: true),
+                      validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, min: 10, max: 3000),
                     ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Expanded(child: AuthField(controller: _rent, label: 'Rent (TND)', keyboardType: TextInputType.number, validator: (v) => (v == null || int.tryParse(v) == null) ? 'Invalid' : null)),
+                        Expanded(child: AuthField(controller: _rent, label: l10n.homePostRent, keyboardType: TextInputType.number, validator: (v) => FormValidators.amount(AppLocalizations.of(context), v))),
                         const SizedBox(width: 12),
-                        Expanded(child: AuthField(controller: _deposit, label: 'Deposit (TND)', keyboardType: TextInputType.number)),
+                        Expanded(child: AuthField(controller: _deposit, label: l10n.homePostDeposit, keyboardType: TextInputType.number, validator: (v) => FormValidators.amount(AppLocalizations.of(context), v, required: false, min: 0))),
                       ],
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _roomType,
-                      decoration: const InputDecoration(labelText: 'Room Type', border: OutlineInputBorder()),
-                      items: const [
-                        DropdownMenuItem(value: 'private', child: Text('Private Room')),
-                        DropdownMenuItem(value: 'shared', child: Text('Shared Room')),
-                        DropdownMenuItem(value: 'studio', child: Text('Studio')),
+                      decoration: InputDecoration(labelText: l10n.homeRoomType, border: const OutlineInputBorder()),
+                      items: [
+                        DropdownMenuItem(value: 'private', child: Text(l10n.homeRoomPrivateRoom)),
+                        DropdownMenuItem(value: 'shared', child: Text(l10n.homeRoomSharedRoom)),
+                        DropdownMenuItem(value: 'studio', child: Text(l10n.homeRoomStudio)),
                       ],
                       onChanged: (v) => setState(() => _roomType = v!),
                     ),
@@ -264,8 +271,8 @@ class _PostTabState extends ConsumerState<PostTab> {
                     InkWell(
                       onTap: _pickDate,
                       child: InputDecorator(
-                        decoration: const InputDecoration(labelText: 'Available from', border: OutlineInputBorder(), suffixIcon: Icon(Icons.calendar_today, size: 20)),
-                        child: Text('${_moveInDate.year}-${_moveInDate.month.toString().padLeft(2, '0')}-${_moveInDate.day.toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 16)),
+                        decoration: InputDecoration(labelText: l10n.homePostAvailableFrom, border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.calendar_today, size: 20)),
+                        child: Text(DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(_moveInDate), style: const TextStyle(fontSize: 16)),
                       ),
                     ),
                   ],
@@ -274,23 +281,23 @@ class _PostTabState extends ConsumerState<PostTab> {
 
                 // ===== LOCATION SECTION =====
                 _SectionCard(
-                  title: 'Location',
+                  title: l10n.homePostLocation,
                   children: [
                     citiesAsync.when(
                       loading: () => const LinearProgressIndicator(),
-                      error: (e, _) => Text('Error: $e'),
+                      error: (e, _) => Text(e is AuthException ? e.message : l10n.homeCitiesLoadError),
                       data: (cities) => DropdownButtonFormField<int>(
                         initialValue: _cityId,
-                        decoration: const InputDecoration(labelText: 'City', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: l10n.homeCity, border: const OutlineInputBorder()),
                         items: cities.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
                         onChanged: (v) => setState(() => _cityId = v),
-                        validator: (v) => v == null ? 'Required' : null,
+                        validator: (v) => v == null ? l10n.validationRequired : null,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    AuthField(controller: _address, label: 'Exact Address', hint: 'Street name, building...'),
+                    AuthField(controller: _address, label: l10n.homePostAddress, hint: l10n.homePostAddressHint, validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, max: 255)),
                     const SizedBox(height: 12),
-                    const Text('Pinpoint the exact location:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    Text(l10n.homePostPinpoint, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 8),
                     Container(
                       height: 200,
@@ -316,12 +323,13 @@ class _PostTabState extends ConsumerState<PostTab> {
 
                 // ===== RULES SECTION =====
                 _SectionCard(
-                  title: 'House Rules',
+                  title: l10n.homePostRules,
                   children: [
                     TextFormField(
                       controller: _rules,
                       maxLines: 3,
-                      decoration: const InputDecoration(hintText: 'e.g. No smoking, no pets, quiet after 10 PM...', border: OutlineInputBorder()),
+                      decoration: InputDecoration(hintText: l10n.homePostRulesHint, border: const OutlineInputBorder()),
+                      validator: (v) => FormValidators.optionalText(AppLocalizations.of(context), v, max: 1000),
                     ),
                   ],
                 ),
@@ -335,7 +343,7 @@ class _PostTabState extends ConsumerState<PostTab> {
                   ),
                   child: _loading 
                       ? const CircularProgressIndicator(color: Colors.white) 
-                      : const Text('Publish Listing', style: TextStyle(fontSize: 16)),
+                      : Text(l10n.homePostPublish, style: const TextStyle(fontSize: 16)),
                 ),
                 const SizedBox(height: 20),
               ],

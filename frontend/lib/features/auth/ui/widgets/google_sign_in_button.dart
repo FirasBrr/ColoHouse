@@ -1,22 +1,24 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// "Continue with Google" outlined button with the Google "G" logo.
 class GoogleSignInButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool loading;
-  final String label;
+  final String? label;
 
   const GoogleSignInButton({
     super.key,
     required this.onPressed,
     this.loading = false,
-    this.label = 'Continue with Google',
+    this.label,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 52,
       width: double.infinity,
@@ -47,7 +49,7 @@ class GoogleSignInButton extends StatelessWidget {
                 child: CustomPaint(painter: _GoogleLogoPainter()),
               ),
             const SizedBox(width: 12),
-            Text(loading ? 'Connecting…' : label),
+            Text(loading ? l10n.authConnecting : label ?? l10n.authContinueWithGoogle),
           ],
         ),
       ),

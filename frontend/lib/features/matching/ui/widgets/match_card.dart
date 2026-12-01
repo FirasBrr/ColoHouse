@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/match_result.dart';
 import 'match_avatar.dart';
 import 'score_ring.dart';
@@ -43,7 +44,7 @@ class MatchCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              user.fullName.isEmpty ? 'ColoHouse member' : user.fullName,
+                              user.fullName.isEmpty ? AppLocalizations.of(context).matchMemberFallback : user.fullName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

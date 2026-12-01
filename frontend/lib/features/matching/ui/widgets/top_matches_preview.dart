@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/matching_providers.dart';
 import 'match_card.dart';
 import 'matches_list.dart';
@@ -12,6 +13,7 @@ class TopMatchesPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final matchesAsync = ref.watch(matchesProvider);
     const spinner = SizedBox(
       key: ValueKey('loading'),
@@ -27,9 +29,9 @@ class TopMatchesPreview extends ConsumerWidget {
               key: const ValueKey('error'),
               icon: Icons.cloud_off_outlined,
               isError: true,
-              title: "Couldn't load roommates",
-              subtitle: matchingErrorText(e),
-              actionLabel: 'Retry',
+              title: l10n.matchLoadError,
+              subtitle: matchingErrorText(l10n, e),
+              actionLabel: l10n.commonRetry,
               onAction: () => ref.invalidate(matchesProvider),
             ),
       data: (matches) {
@@ -37,9 +39,9 @@ class TopMatchesPreview extends ConsumerWidget {
           return _CompactNotice(
             key: const ValueKey('empty'),
             icon: Icons.groups_outlined,
-            title: 'No matches yet',
-            subtitle: 'Fill in your lifestyle preferences to meet compatible roommates.',
-            actionLabel: 'Set up',
+            title: l10n.matchNoMatchesYet,
+            subtitle: l10n.matchNoMatchesSubtitle,
+            actionLabel: l10n.matchSetUp,
             onAction: () => openMatchingPreferences(context, ref),
           );
         }

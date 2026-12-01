@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../ai/ui/ai_explanation_card.dart';
 import '../models/match_result.dart';
 import '../providers/matching_providers.dart';
 import 'widgets/breakdown_bar.dart';
@@ -11,12 +13,13 @@ import 'widgets/matching_state_view.dart';
 import 'widgets/score_ring.dart';
 
 /// Failed hard filters in words
-const _reasonTexts = {
-  'smoking': "Your smoking habits don't match",
-  'budget': 'Your budgets are more than 30 % apart',
-  'move_in_date': 'Your move-in dates are more than 60 days apart',
-  'not_looking': "They aren't looking for a room right now",
-};
+String _reasonText(AppLocalizations l10n, String reason) => switch (reason) {
+      'smoking' => l10n.matchReasonSmoking,
+      'budget' => l10n.matchReasonBudget,
+      'move_in_date' => l10n.matchReasonMoveInDate,
+      'not_looking' => l10n.matchReasonNotLooking,
+      _ => reason,
+    };
 
 void _goBack(BuildContext context) {
   if (context.canPop()) {
@@ -33,10 +36,11 @@ class MatchDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => _goBack(context)),
-        title: const Text('Compatibility'),
+        title: Text(l10n.matchCompatibilityTitle),
       ),
       // The provider caches the future per user; Retry invalidates it and FutureBuilder gets the new one
       body: FutureBuilder<MatchResult>(
@@ -50,15 +54,15 @@ class MatchDetailScreen extends ConsumerWidget {
               child: SingleChildScrollView(
                 child: MatchingStateView(
                   icon: Icons.person_off_outlined,
-                  title: "This profile isn't available",
-                  message: 'Only people looking for a room, or who share a housing request with you, can be viewed.',
-                  detail: matchingErrorText(snapshot.error!),
+                  title: l10n.matchUnavailableTitle,
+                  message: l10n.matchUnavailableMessage,
+                  detail: matchingErrorText(l10n, snapshot.error!),
                   actions: [
                     FilledButton.icon(
                       style: MatchingStateView.buttonStyle,
                       onPressed: () => _goBack(context),
                       icon: const Icon(Icons.arrow_back, size: 18),
-                      label: const Text('Go back'),
+                      label: Text(l10n.matchGoBack),
                     ),
                     TextButton.icon(
                       onPressed: () => ref.invalidate(matchDetailProvider(userId)),
@@ -67,7 +71,7 @@ class MatchDetailScreen extends ConsumerWidget {
                         minimumSize: const Size(0, 48),
                       ),
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w600)),
+                      label: Text(l10n.commonRetry, style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -87,6 +91,7 @@ class _MatchDetailBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final user = match.user;
     final city = match.city ?? '';
     final work = [user.occupation, user.institution].where((s) => s.trim().isNotEmpty).join(' · ');
@@ -106,7 +111,7 @@ class _MatchDetailBody extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      user.fullName.isEmpty ? 'ColoHouse member' : user.fullName,
+                      user.fullName.isEmpty ? l10n.matchMemberFallback : user.fullName,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.colors.onSurface),
                     ),
@@ -135,7 +140,7 @@ class _MatchDetailBody extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  ScoreRing.labelFor(match.score),
+                  ScoreRing.labelFor(l10n, match.score),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scoreColor),
                 ),
               ),
@@ -160,7 +165,7 @@ class _MatchDetailBody extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Why this score', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      Text(l10n.matchWhyThisScore, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text(
                         match.explanation,
@@ -174,16 +179,20 @@ class _MatchDetailBody extends StatelessWidget {
           ),
         ],
 
+        // Gemini rewrites the explanation in plain words, the score above never changes
+        const SizedBox(height: 12),
+        AiExplanationCard(userId: match.user.id),
+
         if (match.breakdown.isNotEmpty) ...[
           const SizedBox(height: 16),
           _SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Score breakdown', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                Text(l10n.matchScoreBreakdown, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
-                  'Points per criterion, 100 in total. A missing preference counts as half.',
+                  l10n.matchBreakdownHint,
                   style: TextStyle(fontSize: 12, color: context.colors.outline),
                 ),
                 const SizedBox(height: 16),
@@ -203,7 +212,7 @@ class _MatchDetailBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'About ${user.firstName.isEmpty ? 'them' : user.firstName}',
+                  user.firstName.isEmpty ? l10n.matchAboutThem : l10n.matchAboutName(user.firstName),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
@@ -267,9 +276,10 @@ class _IncompatibleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final lines = reasons.isEmpty
-        ? const ["Some of your must-haves don't match"]
-        : [for (final r in reasons) _reasonTexts[r] ?? r];
+        ? [l10n.matchReasonDefault]
+        : [for (final r in reasons) _reasonText(l10n, r)];
 
     return Container(
       width: double.infinity,
@@ -287,7 +297,7 @@ class _IncompatibleCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Not a compatible roommate',
+                  l10n.matchNotCompatible,
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.colors.error),
                 ),
               ),

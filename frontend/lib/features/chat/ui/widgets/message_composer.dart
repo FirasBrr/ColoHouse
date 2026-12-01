@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Text field + send button at the bottom of a chat.
 class MessageComposer extends StatefulWidget {
@@ -47,13 +48,14 @@ class _MessageComposerState extends State<MessageComposer> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final roundBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(24),
       borderSide: BorderSide.none,
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
       decoration: BoxDecoration(
         color: colors.surfaceLowest,
         border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5))),
@@ -77,7 +79,7 @@ class _MessageComposerState extends State<MessageComposer> {
                         ? Text('$currentLength/$maxLength', style: TextStyle(fontSize: 11, color: colors.outline))
                         : null,
                 decoration: InputDecoration(
-                  hintText: 'Write a message...',
+                  hintText: l10n.chatComposerHint,
                   hintStyle: TextStyle(color: colors.outline),
                   filled: true,
                   fillColor: colors.surfaceLow,
@@ -111,7 +113,7 @@ class _MessageComposerState extends State<MessageComposer> {
                           child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
                         )
                       : IconButton(
-                          tooltip: 'Send',
+                          tooltip: l10n.chatSend,
                           onPressed: canSend ? _send : null,
                           icon: Icon(Icons.send_rounded, size: 20, color: canSend ? Colors.white : colors.outline),
                         ),

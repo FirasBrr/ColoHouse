@@ -1,6 +1,10 @@
+import 'dart:ui';
+
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/errors/auth_exception.dart';
+import '../../../core/l10n/locale_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Thrown when the password is right but the email address is not verified yet
 /// (the app then shows the "check your inbox" screen).
@@ -22,6 +26,8 @@ class FirebaseAuthService {
 
   fb.FirebaseAuth get _auth => fb.FirebaseAuth.instance;
   Future<void>? _googleReady;
+
+  AppLocalizations get _l10n => lookupAppLocalizations(Locale(AppLanguage.current));
 
   /// Firebase uid of the signed-in user (needed by the chat), null if signed out.
   String? get uid => _auth.currentUser?.uid;
@@ -63,7 +69,7 @@ class FirebaseAuthService {
 
   Future<void> resendVerificationEmail() async {
     final user = _auth.currentUser;
-    if (user == null) throw AuthException('Your session expired. Log in again.');
+    if (user == null) throw AuthException(_l10n.authErrorSessionExpired);
     try {
       await user.sendEmailVerification();
     } on fb.FirebaseAuthException catch (e) {
@@ -75,7 +81,7 @@ class FirebaseAuthService {
   /// or null if the email is still not verified.
   Future<String?> verifiedIdToken() async {
     final user = _auth.currentUser;
-    if (user == null) throw AuthException('Your session expired. Log in again.');
+    if (user == null) throw AuthException(_l10n.authErrorSessionExpired);
     try {
       await user.reload();
       final fresh = _auth.currentUser!;
@@ -94,14 +100,14 @@ class FirebaseAuthService {
       await _googleReady;
       final account = await GoogleSignIn.instance.authenticate();
       final googleIdToken = account.authentication.idToken;
-      if (googleIdToken == null) throw AuthException('Google did not return an ID token. Try again.');
+      if (googleIdToken == null) throw AuthException(_l10n.authErrorGoogleNoToken);
       final credential = await _auth.signInWithCredential(
         fb.GoogleAuthProvider.credential(idToken: googleIdToken),
       );
       return (await credential.user!.getIdToken())!;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) throw const SignInCancelled();
-      throw AuthException('Google sign-in failed (${e.code.name}). Try again.');
+      throw AuthException(_l10n.authErrorGoogleFailedCode(e.code.name));
     } on fb.FirebaseAuthException catch (e) {
       throw AuthException(_message(e));
     }
@@ -124,30 +130,31 @@ class FirebaseAuthService {
   }
 
   String _message(fb.FirebaseAuthException e) {
+    final l10n = _l10n;
     switch (e.code) {
       case 'invalid-email':
-        return 'This email address is not valid.';
+        return l10n.authErrorInvalidEmail;
       case 'user-disabled':
-        return 'This account has been disabled.';
+        return l10n.authErrorUserDisabled;
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
       case 'INVALID_LOGIN_CREDENTIALS':
-        return 'Invalid email or password.';
+        return l10n.authErrorInvalidCredentials;
       case 'email-already-in-use':
-        return 'An account already exists with this email. Log in instead.';
+        return l10n.authErrorEmailInUse;
       case 'weak-password':
-        return 'The password is too weak (at least 6 characters).';
+        return l10n.authErrorWeakPassword;
       case 'too-many-requests':
-        return 'Too many attempts. Wait a moment and try again.';
+        return l10n.authErrorTooManyRequests;
       case 'network-request-failed':
-        return 'No internet connection.';
+        return l10n.authErrorNoInternet;
       case 'account-exists-with-different-credential':
-        return 'This email is already used with another sign-in method.';
+        return l10n.authErrorOtherSignInMethod;
       case 'operation-not-allowed':
-        return 'This sign-in method is not enabled in Firebase.';
+        return l10n.authErrorMethodNotEnabled;
       default:
-        return e.message ?? 'Authentication failed. Try again.';
+        return l10n.authErrorFailed;
     }
   }
 }

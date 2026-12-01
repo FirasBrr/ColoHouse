@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/push/notification_target.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_lottie.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/app_notification.dart';
 import '../providers/notifications_providers.dart';
 import 'widgets/notification_tile.dart';
 import 'widgets/notification_time.dart';
+import '../../../core/l10n/text_spacing.dart';
 
 /// Notification history (bell icon of the home app bar).
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -62,7 +65,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(notificationsProvider);
       ref.invalidate(unreadCountProvider);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All notifications marked as read')),
+        SnackBar(content: Text(AppLocalizations.of(context).notifAllMarkedRead)),
       );
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -109,6 +112,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final notificationsAsync = ref.watch(notificationsProvider);
     final loaded = notificationsAsync.maybeWhen(data: (items) => items, orElse: () => const <AppNotification>[]);
     final hasUnread = loaded.any((n) => !_isRead(n));
@@ -116,15 +120,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       backgroundColor: context.colors.surface,
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(l10n.notifTitle),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const BackButtonIcon(),
           onPressed: _back,
         ),
         actions: [
           IconButton(
-            tooltip: 'Mark all as read',
+            tooltip: l10n.notifMarkAllRead,
             icon: const Icon(Icons.done_all_rounded),
             color: context.colors.primary,
             onPressed: hasUnread && !_markingAll ? () => _markAllRead(loaded) : null,
@@ -135,7 +139,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       body: notificationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => _ErrorState(
-          message: e is AuthException ? e.message : 'Something went wrong. Please try again.',
+          message: e is AuthException ? e.message : l10n.commonError,
           onRetry: () => ref.invalidate(notificationsProvider),
         ),
         data: (items) => items.isEmpty ? _EmptyState(onRefresh: _refresh) : _buildList(items),
@@ -144,6 +148,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   Widget _buildList(List<AppNotification> items) {
+    final l10n = AppLocalizations.of(context);
     final now = DateTime.now();
     final sorted = [...items]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
@@ -151,7 +156,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final rows = <Object>[];
     String? section;
     for (final n in sorted) {
-      final label = isSameDay(n.createdAt, now) ? 'Today' : 'Earlier';
+      final label = isSameDay(n.createdAt, now) ? l10n.notifToday : l10n.notifEarlier;
       if (label != section) {
         rows.add(label);
         section = label;
@@ -203,7 +208,7 @@ class _SectionHeader extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.3,
+          letterSpacing: letterSpacingFor(context, 0.3),
           color: context.colors.onSurfaceVariant,
         ),
       ),
@@ -240,6 +245,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return RefreshIndicator(
       color: context.colors.primary,
       onRefresh: onRefresh,
@@ -254,29 +260,33 @@ class _EmptyState extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.6, end: 1),
-                    duration: const Duration(milliseconds: 500),
-                    curve: Curves.easeOutBack,
-                    builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: context.colors.secondaryContainer.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
+                  AppLottie(
+                    'empty_notifications',
+                    size: 160,
+                    fallback: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.6, end: 1),
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOutBack,
+                      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+                      child: Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(
+                          color: context.colors.secondaryContainer.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.notifications_none_rounded, size: 48, color: context.colors.primary),
                       ),
-                      child: Icon(Icons.notifications_none_rounded, size: 48, color: context.colors.primary),
                     ),
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'No notifications yet',
+                    l10n.notifEmptyTitle,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.colors.onSurface),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'New housing requests, answers to your requests and new messages will show up here.',
+                    l10n.notifEmptyMessage,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: context.colors.outline, height: 1.4),
                   ),
@@ -298,6 +308,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -307,7 +318,7 @@ class _ErrorState extends StatelessWidget {
             Icon(Icons.cloud_off_rounded, size: 56, color: context.colors.outline),
             const SizedBox(height: 16),
             Text(
-              "Couldn't load your notifications",
+              l10n.notifLoadError,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.colors.onSurface),
             ),
@@ -321,7 +332,7 @@ class _ErrorState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
+              label: Text(l10n.commonRetry),
             ),
           ],
         ),

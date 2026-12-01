@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../notifications/providers/notifications_providers.dart';
 import '../models/conversation.dart';
@@ -78,7 +79,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return conversation;
   }
 
-  void _retry() => setState(() => _open = _openChat());
+  void _retry() {
+    final open = _openChat();
+    setState(() {
+      _open = open;
+    });
+  }
 
   // The router goes to /login by itself
   void _logout() => ref.read(authProvider.notifier).logout();
@@ -95,7 +101,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             centerTitle: false,
             titleSpacing: 0,
             title: conversation == null
-                ? const Text('Chat')
+                ? Text(AppLocalizations.of(context).chatTitle)
                 : _ChatHeader(
                     conversation: conversation,
                     onTap: () => context.push('/listing/${conversation.listing.id}'),
@@ -120,7 +126,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (status == 400) return _LoginRequired(onLogout: _logout);
       // 404: the chat does not exist (anymore) or is not mine: retrying cannot help
       if (status == 404) return const _ChatUnavailable();
-      final message = error is AuthException ? error.message : 'Could not open this chat. Try again.';
+      final message = error is AuthException ? error.message : AppLocalizations.of(context).chatOpenError;
       return ChatErrorState(message: message, onRetry: _retry);
     }
     return _ChatView(conversation: snapshot.data!, myUid: myUid);
@@ -133,6 +139,7 @@ class _ChatUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -142,7 +149,7 @@ class _ChatUnavailable extends StatelessWidget {
             Icon(Icons.chat_bubble_outline, size: 48, color: context.colors.outline),
             const SizedBox(height: 16),
             Text(
-              'This chat is no longer available',
+              l10n.chatUnavailable,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.colors.onSurface),
             ),
@@ -150,7 +157,7 @@ class _ChatUnavailable extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => context.canPop() ? context.pop() : context.go('/chat?tab=messages'),
               icon: const Icon(Icons.arrow_back),
-              label: const Text('Back to my chats'),
+              label: Text(l10n.chatBackToChats),
             ),
           ],
         ),
@@ -173,7 +180,7 @@ class _ChatHeader extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4).copyWith(right: 8),
+        padding: const EdgeInsetsDirectional.only(top: 4, bottom: 4, end: 8),
         child: Row(
           children: [
             Hero(
@@ -187,7 +194,7 @@ class _ChatHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    chatName(conversation.otherUser),
+                    chatName(AppLocalizations.of(context), conversation.otherUser),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colors.onSurface),
@@ -226,6 +233,7 @@ class _LoginRequired extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -240,13 +248,13 @@ class _LoginRequired extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              'Log in again to chat',
+              l10n.chatLoginAgainTitle,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.onSurface),
             ),
             const SizedBox(height: 8),
             Text(
-              'The chat needs a login with your email or Google account. Log out, then log in again with email or Google.',
+              l10n.chatLoginAgainMessage,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, height: 1.4, color: colors.onSurfaceVariant),
             ),
@@ -255,7 +263,7 @@ class _LoginRequired extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
               onPressed: onLogout,
               icon: const Icon(Icons.logout, size: 20),
-              label: const Text('Log out'),
+              label: Text(l10n.chatLogOut),
             ),
           ],
         ),
@@ -372,11 +380,10 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
   void _onError(Object error) {
     if (!mounted) return;
     final denied = error is FirebaseException && error.code == 'permission-denied';
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _loading = false;
-      _error = denied
-          ? 'You don\'t have access to this chat. Log out and log in again, then retry.'
-          : 'Could not load the messages. Check your connection and try again.';
+      _error = denied ? l10n.chatNoAccess : l10n.chatMessagesLoadError;
     });
   }
 
@@ -400,8 +407,10 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
   }
 
   Future<bool> _send(String text) async {
+    // Read now: the send error below can come after the user left the chat
+    final l10n = AppLocalizations.of(context);
     if (text.runes.length > MessageComposer.maxLength) {
-      _showError('Your message is too long (${MessageComposer.maxLength} characters max).');
+      _showError(l10n.chatMessageTooLong(MessageComposer.maxLength));
       return false;
     }
     // Captured now: the user may leave the chat before the server call ends
@@ -423,9 +432,7 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
       (_) => _notifyServer(container, doc.id),
       onError: (Object e) {
         final denied = e is FirebaseException && e.code == 'permission-denied';
-        _showError(denied
-            ? 'You can\'t send messages in this chat. Log out and log in again.'
-            : 'Message not sent. Check your connection and try again.');
+        _showError(denied ? l10n.chatSendDenied : l10n.chatSendFailed);
       },
     );
     return true;
@@ -463,11 +470,13 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) return ChatErrorState(message: _error!, onRetry: _retry);
     if (_messages.isEmpty) {
+      final l10n = AppLocalizations.of(context);
       final name = widget.conversation.otherUser.firstName;
+      final title = widget.conversation.listing.title;
       return ChatEmptyState(
         icon: Icons.waving_hand_outlined,
-        title: 'Say hello 👋',
-        message: 'Start the conversation${name.isEmpty ? '' : ' with $name'} about "${widget.conversation.listing.title}".',
+        title: l10n.chatSayHello,
+        message: name.isEmpty ? l10n.chatStartConversation(title) : l10n.chatStartConversationWith(name, title),
       );
     }
 

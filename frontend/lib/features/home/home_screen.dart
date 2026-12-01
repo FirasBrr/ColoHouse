@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/ads/banner_ad_view.dart';
+import '../../core/errors/auth_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../auth/providers/auth_provider.dart';
 import '../housing/ui/widgets/listing_card.dart'; // Import the real card
 import '../matching/ui/widgets/top_matches_preview.dart';
@@ -17,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).user;
     
     // Fetch the latest listings
@@ -33,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 // Greeting
                 Text(
-                  _greeting(user?.firstName),
+                  _greeting(l10n, user?.firstName),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
@@ -42,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  "Here's what's happening near you",
+                  l10n.homeSubtitle,
                   style: TextStyle(
                     fontSize: 13,
                     color: context.colors.outline,
@@ -68,7 +72,7 @@ class HomeScreen extends ConsumerWidget {
 
                 // Real Recommended Listings
                 SectionHeader(
-                  title: 'Recent Listings',
+                  title: l10n.homeRecentListings,
                   onSeeAll: () => context.go('/search'), // Go to Search tab
                 ),
                 const SizedBox(height: 12),
@@ -78,13 +82,13 @@ class HomeScreen extends ConsumerWidget {
                     height: 220,
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  error: (e, _) => Text('Error loading listings: $e'),
+                  error: (e, _) => Text(e is AuthException ? e.message : l10n.homeListingsLoadError),
                   data: (listings) {
                     if (listings.isEmpty) {
-                      return const PlaceholderCard(
+                      return PlaceholderCard(
                         icon: Icons.home_work_outlined,
-                        title: 'No listings yet',
-                        subtitle: 'Be the first to post a room!',
+                        title: l10n.homeNoListingsTitle,
+                        subtitle: l10n.homeNoListingsSubtitle,
                         height: 180,
                       );
                     }
@@ -117,9 +121,12 @@ class HomeScreen extends ConsumerWidget {
                 
                 const SizedBox(height: 24),
 
+                // Google test banner (course requirement: test ads only)
+                const BannerAdView(padding: EdgeInsets.only(bottom: 24)),
+
                 // Potential roommates: the 3 best matches
                 SectionHeader(
-                  title: 'Potential roommates',
+                  title: l10n.homePotentialRoommates,
                   onSeeAll: () => context.push('/roommates'),
                 ),
                 const SizedBox(height: 12),
@@ -133,15 +140,15 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  String _greeting(String? name) {
+  String _greeting(AppLocalizations l10n, String? name) {
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? l10n.homeGreetingMorning
         : hour < 18
-            ? 'Good afternoon'
-            : 'Good evening';
+            ? l10n.homeGreetingAfternoon
+            : l10n.homeGreetingEvening;
     return name == null || name.isEmpty
         ? '$greeting 👋'
-        : '$greeting, $name 👋';
+        : '${l10n.homeGreetingWithName(greeting, name)} 👋';
   }
 }

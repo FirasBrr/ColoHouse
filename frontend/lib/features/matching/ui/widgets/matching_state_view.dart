@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_lottie.dart';
 
 /// Centered icon + title + sentence + buttons (empty, error and unavailable states).
 class MatchingStateView extends StatelessWidget {
@@ -9,6 +10,7 @@ class MatchingStateView extends StatelessWidget {
   final String? detail; // small grey line, e.g. the server's error message
   final List<Widget> actions;
   final bool isError;
+  final String? lottie; // assets/lottie/<name>.json, the icon is shown if it's missing
 
   const MatchingStateView({
     super.key,
@@ -18,6 +20,7 @@ class MatchingStateView extends StatelessWidget {
     this.detail,
     this.actions = const [],
     this.isError = false,
+    this.lottie,
   });
 
   // The theme's FilledButton is full width; state buttons stay pill-sized
@@ -33,15 +36,10 @@ class MatchingStateView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: isError ? context.colors.errorContainer : context.colors.surfaceLow,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 42, color: isError ? context.colors.error : context.colors.primary),
-          ),
+          if (lottie != null)
+            AppLottie(lottie!, size: 150, fallback: _iconCircle(context))
+          else
+            _iconCircle(context),
           const SizedBox(height: 16),
           Text(
             title,
@@ -75,4 +73,14 @@ class MatchingStateView extends StatelessWidget {
       ),
     );
   }
+
+  Widget _iconCircle(BuildContext context) => Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          color: isError ? context.colors.errorContainer : context.colors.surfaceLow,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 42, color: isError ? context.colors.error : context.colors.primary),
+      );
 }

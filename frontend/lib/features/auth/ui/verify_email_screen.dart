@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 
 /// "Check your inbox" screen shown after an email/password sign-up, or when an unverified account logs in.
@@ -98,14 +99,13 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
       final verified =
           await ref.read(authProvider.notifier).completeEmailVerification();
       if (!verified && !silent && mounted) {
-        _snack(
-            'Your email is not verified yet. Click the link in the email.');
+        _snack(AppLocalizations.of(context).authEmailNotVerifiedYet);
       }
     } on AuthException catch (e) {
       if (!silent && mounted) _snack(e.message, error: true);
     } catch (_) {
       if (!silent && mounted) {
-        _snack('Something went wrong. Please try again.', error: true);
+        _snack(AppLocalizations.of(context).commonError, error: true);
       }
     } finally {
       if (mounted) setState(() => _checking = false);
@@ -118,13 +118,13 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
     try {
       await ref.read(authProvider.notifier).resendVerificationEmail();
       if (!mounted) return;
-      _snack('A new verification email is on its way.');
+      _snack(AppLocalizations.of(context).authVerificationEmailResent);
       _startCooldown();
     } on AuthException catch (e) {
       if (mounted) _snack(e.message, error: true);
     } catch (_) {
       if (mounted) {
-        _snack('Could not send the email. Please try again.', error: true);
+        _snack(AppLocalizations.of(context).authErrorSendEmail, error: true);
       }
     } finally {
       if (mounted) setState(() => _resending = false);
@@ -144,6 +144,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final email = ref.read(firebaseAuthServiceProvider).email;
 
     return Scaffold(
@@ -162,7 +163,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
                   const Center(child: _MailIllustration()),
                   const SizedBox(height: 24),
                   Text(
-                    'Check your inbox',
+                    l10n.authVerifyTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24,
@@ -173,10 +174,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
                   const SizedBox(height: 8),
                   Text.rich(
                     TextSpan(
-                      text: 'We sent a verification link to\n',
+                      text: '${l10n.authVerifySentTo}\n',
                       children: [
                         TextSpan(
-                          text: email ?? 'your email address',
+                          text: email ?? l10n.authVerifyYourEmail,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: context.colors.onSurface,
@@ -206,22 +207,21 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
                         ),
                       ],
                     ),
-                    child: const Column(
+                    child: Column(
                       children: [
                         _Step(
                           number: 1,
-                          text:
-                              'Open the email from Colohouse (check your spam folder too).',
+                          text: l10n.authVerifyStep1,
                         ),
-                        SizedBox(height: 14),
+                        const SizedBox(height: 14),
                         _Step(
                           number: 2,
-                          text: 'Tap the verification link inside.',
+                          text: l10n.authVerifyStep2,
                         ),
-                        SizedBox(height: 14),
+                        const SizedBox(height: 14),
                         _Step(
                           number: 3,
-                          text: "Come back here and tap \"I've verified my email\".",
+                          text: l10n.authVerifyStep3(l10n.authVerifiedButton),
                         ),
                       ],
                     ),
@@ -237,12 +237,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
                             child: CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2.5),
                           )
-                        : const Row(
+                        : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.check_circle_outline, size: 20),
-                              SizedBox(width: 8),
-                              Text("I've verified my email"),
+                              const Icon(Icons.check_circle_outline, size: 20),
+                              const SizedBox(width: 8),
+                              Text(l10n.authVerifiedButton),
                             ],
                           ),
                   ),
@@ -266,8 +266,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
                                   color: context.colors.primary),
                             )
                           : const Icon(Icons.swap_horiz, size: 18),
-                      label: const Text('Use another account',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      label: Text(l10n.authUseAnotherAccount,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],
@@ -391,7 +391,7 @@ class _ResendButton extends StatelessWidget {
           children: [
             // Countdown progress behind the label
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: AnimatedFractionallySizedBox(
                 duration: const Duration(seconds: 1),
                 widthFactor: waiting ? 1 - cooldown / total : 0,
@@ -427,8 +427,8 @@ class _ResendButton extends StatelessWidget {
                             size: 20),
                         const SizedBox(width: 8),
                         Text(waiting
-                            ? 'Resend email in ${cooldown}s'
-                            : 'Resend email'),
+                            ? AppLocalizations.of(context).authResendEmailIn(cooldown)
+                            : AppLocalizations.of(context).authResendEmail),
                       ],
                     ),
             ),

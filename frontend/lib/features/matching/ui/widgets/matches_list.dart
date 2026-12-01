@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/errors/auth_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/matching_providers.dart';
 import 'match_card.dart';
 import 'matching_state_view.dart';
@@ -19,8 +20,8 @@ Future<void> openMatchingPreferences(BuildContext context, WidgetRef ref) async 
   if (context.mounted) ref.invalidate(matchesProvider);
 }
 
-String matchingErrorText(Object error) =>
-    error is AuthException ? error.message : 'Something went wrong. Try again.';
+String matchingErrorText(AppLocalizations l10n, Object error) =>
+    error is AuthException ? error.message : l10n.commonError;
 
 /// Ranked compatible roommates with pull-to-refresh (Roommates screen and Search tab).
 class MatchesList extends ConsumerWidget {
@@ -34,6 +35,7 @@ class MatchesList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final matchesAsync = ref.watch(matchesProvider);
 
     final Widget content = matchesAsync.when(
@@ -50,14 +52,14 @@ class MatchesList extends ConsumerWidget {
           child: MatchingStateView(
             icon: Icons.cloud_off_outlined,
             isError: true,
-            title: "Couldn't load roommates",
-            message: matchingErrorText(e),
+            title: l10n.matchLoadError,
+            message: matchingErrorText(l10n, e),
             actions: [
               FilledButton.icon(
                 style: MatchingStateView.buttonStyle,
                 onPressed: () => ref.invalidate(matchesProvider),
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Retry'),
+                label: Text(l10n.commonRetry),
               ),
             ],
           ),
@@ -71,14 +73,15 @@ class MatchesList extends ConsumerWidget {
             key: const ValueKey('empty'),
             child: MatchingStateView(
               icon: Icons.group_outlined,
-              title: 'No compatible roommates yet',
-              message: "Fill in your lifestyle preferences and turn on 'Looking for a room' so others can find you too.",
+              lottie: 'roommates',
+              title: l10n.matchEmptyTitle,
+              message: l10n.matchEmptyMessage,
               actions: [
                 FilledButton.icon(
                   style: MatchingStateView.buttonStyle,
                   onPressed: () => openMatchingPreferences(context, ref),
                   icon: const Icon(Icons.tune, size: 18),
-                  label: const Text('Set my preferences'),
+                  label: Text(l10n.matchSetPreferences),
                 ),
               ],
             ),
@@ -144,7 +147,7 @@ class _ListHeader extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              '$count compatible ${count == 1 ? 'roommate' : 'roommates'} · best first',
+              AppLocalizations.of(context).matchListHeader(count),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
             ),
           ),
@@ -152,7 +155,7 @@ class _ListHeader extends ConsumerWidget {
             onPressed: () => openMatchingPreferences(context, ref),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: context.colors.primary),
             icon: const Icon(Icons.tune, size: 16),
-            label: const Text('Preferences', style: TextStyle(fontWeight: FontWeight.w600)),
+            label: Text(AppLocalizations.of(context).matchPreferences, style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
         ],
       ),

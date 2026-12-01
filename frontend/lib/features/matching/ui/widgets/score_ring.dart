@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../core/l10n/text_spacing.dart';
 
 /// Circular 0-100 compatibility score that fills up when it appears.
 class ScoreRing extends StatelessWidget {
@@ -24,20 +26,21 @@ class ScoreRing extends StatelessWidget {
     return context.colors.error;
   }
 
-  static String labelFor(int score) {
-    if (score >= 75) return 'Great match';
-    if (score >= 50) return 'Good match';
-    return 'Low match';
+  static String labelFor(AppLocalizations l10n, int score) {
+    if (score >= 75) return l10n.matchGreat;
+    if (score >= 50) return l10n.matchGood;
+    return l10n.matchLow;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final target = score.clamp(0, 100).toDouble();
     final color = colorFor(context, score);
     final numberSize = size * (showCaption ? 0.28 : 0.3);
 
     return Semantics(
-      label: 'Compatibility $score out of 100',
+      label: l10n.matchScoreSemantics(score),
       excludeSemantics: true,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: target),
@@ -73,11 +76,11 @@ class ScoreRing extends StatelessWidget {
                   if (showCaption) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'match',
+                      l10n.matchCaption,
                       style: TextStyle(
                         fontSize: size * 0.09,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
+                        letterSpacing: letterSpacingFor(context, 0.5),
                         color: context.colors.onSurfaceVariant,
                       ),
                     ),

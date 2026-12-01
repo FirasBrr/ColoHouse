@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/errors/auth_exception.dart';
+import '../../l10n/app_localizations.dart';
 import '../auth/providers/auth_provider.dart';
+import '../chat/ui/chat_format.dart';
 import '../chat/ui/widgets/chat_states.dart';
 import '../housing/models/housing_request.dart';
 
@@ -11,17 +13,18 @@ class SentRequestsTab extends ConsumerWidget {
   const SentRequestsTab({super.key});
 
   Future<void> _cancelRequest(BuildContext context, WidgetRef ref, int requestId) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel Request?'),
-        content: const Text('Are you sure you want to withdraw this request?'),
+        title: Text(l10n.chatCancelRequestTitle),
+        content: Text(l10n.chatCancelRequestMessage),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.chatNo)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: ctx.colors.error, minimumSize: const Size(0, 44)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Yes, Cancel')
+            child: Text(l10n.chatYesCancel)
           ),
         ],
       ),
@@ -37,7 +40,7 @@ class SentRequestsTab extends ConsumerWidget {
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Request cancelled')),
+          SnackBar(content: Text(l10n.chatRequestCancelled)),
         );
       }
     } on AuthException catch (e) {
@@ -53,23 +56,24 @@ class SentRequestsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final requestsAsync = ref.watch(sentRequestsProvider);
     Future<void> refresh() => ref.refresh(sentRequestsProvider.future).then<void>((_) {}, onError: (_) {});
 
     return requestsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ChatErrorState(
-        message: e is AuthException ? e.message : 'Could not load your sent requests.',
+        message: e is AuthException ? e.message : l10n.chatSentLoadError,
         onRetry: () => ref.invalidate(sentRequestsProvider),
       ),
       data: (requests) {
         if (requests.isEmpty) {
           return RefreshableFill(
             onRefresh: refresh,
-            child: const ChatEmptyState(
+            child: ChatEmptyState(
               icon: Icons.outbox_outlined,
-              title: 'No sent requests',
-              message: 'When you request a room, it will appear here.',
+              title: l10n.chatSentEmptyTitle,
+              message: l10n.chatSentEmptyMessage,
             ),
           );
         }
@@ -106,6 +110,7 @@ class _SentRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     bool isPending = request.status == 'pending';
     bool isAccepted = request.status == 'accepted';
     final conversationId = request.conversationId;
@@ -151,7 +156,7 @@ class _SentRequestCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                       ),
-                      Text('To: ${request.ownerName}', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                      Text(l10n.chatRequestTo(request.ownerName), style: TextStyle(fontSize: 12, color: context.colors.outline)),
                     ],
                   ),
                 ),
@@ -162,7 +167,7 @@ class _SentRequestCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    request.status.toUpperCase(),
+                    requestStatusLabel(l10n, request.status).toUpperCase(),
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor),
                   ),
                 ),
@@ -188,12 +193,12 @@ class _SentRequestCard extends StatelessWidget {
                       children: [
                         Icon(Icons.check_circle, size: 16, color: context.colors.primary),
                         const SizedBox(width: 8),
-                        Text('Request Accepted!', style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary)),
+                        Text(l10n.chatRequestAcceptedBadge, style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary)),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text('Phone: ${request.contact!['owner_phone'] ?? 'N/A'}'),
-                    Text('Address: ${request.contact!['address'] ?? 'N/A'}'),
+                    Text(l10n.chatPhone(request.contact!['owner_phone']?.toString() ?? l10n.chatNotAvailable)),
+                    Text(l10n.chatAddress(request.contact!['address']?.toString() ?? l10n.chatNotAvailable)),
                   ],
                 ),
               ),
@@ -207,7 +212,7 @@ class _SentRequestCard extends StatelessWidget {
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                 onPressed: () => context.push('/conversation/$conversationId'),
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('Open chat'),
+                label: Text(l10n.chatOpenChat),
               ),
             ),
 
@@ -222,7 +227,7 @@ class _SentRequestCard extends StatelessWidget {
                     foregroundColor: context.colors.error,
                     side: BorderSide(color: context.colors.error),
                   ),
-                  child: const Text('Cancel Request'),
+                  child: Text(l10n.chatCancelRequest),
                 ),
               ),
             ),

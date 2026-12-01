@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/config/env.dart';
+import '../../../core/l10n/locale_provider.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../data/auth_api.dart';
@@ -141,9 +141,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await repo.storage.clearPendingNames();
     var user = result.user;
     // Pushes and match explanations are written in this language
-    if (user.language != Env.language) {
+    if (user.language != AppLanguage.current) {
       try {
-        user = await repo.updateProfile({'language': Env.language});
+        user = await repo.updateProfile({'language': AppLanguage.current});
       } catch (_) {}
     }
     state = AuthState(status: AuthStatus.authenticated, user: user, isNewAccount: result.created);

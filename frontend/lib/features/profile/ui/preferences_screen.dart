@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../core/forms/form_validators.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/ui/widgets/auth_field.dart';
 import '../../matching/providers/matching_providers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/l10n/text_spacing.dart';
 class PreferencesScreen extends ConsumerStatefulWidget {
   const PreferencesScreen({super.key});
   @override
@@ -65,19 +69,20 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
       await ref.read(authRepoProvider).updatePreferences({
-        'budget': _budget.text.isEmpty ? null : int.tryParse(_budget.text),
+        'budget': _budget.text.trim().isEmpty ? null : int.tryParse(_budget.text.trim()),
         'preferred_room_type': _roomType,
         'move_in_date':
             _moveInDate?.toIso8601String().substring(0, 10),
-        'max_distance_to_center': _maxDistance.text.isEmpty
+        'max_distance_to_center': _maxDistance.text.trim().isEmpty
             ? null
-            : double.tryParse(_maxDistance.text),
+            : FormValidators.parseDecimal(_maxDistance.text),
         'sleep_schedule': _sleepSchedule,
         'noise_tolerance': _noiseTolerance.round(),
         'cleanliness': _cleanliness.round(),
@@ -89,14 +94,14 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
       ref.invalidate(matchesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Preferences saved')),
+          SnackBar(content: Text(l10n.profilePreferencesSaved)),
         );
         context.pop();
       }
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Unexpected error: $e');
+      setState(() => _error = l10n.profileUnexpectedError('$e'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -113,31 +118,26 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     if (picked != null) setState(() => _moveInDate = picked);
   }
 
-  String _formatDate(DateTime d) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    return '${months[d.month - 1]} ${d.day}, ${d.year}';
-  }
+  String _formatDate(DateTime d) =>
+      DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(d);
 
-  String _noiseLabel(double v) {
+  String _noiseLabel(AppLocalizations l10n, double v) {
     switch (v.round()) {
-      case 1: return 'Very quiet';
-      case 2: return 'Low noise';
-      case 3: return 'Moderate';
-      case 4: return 'Lively';
-      default: return 'Any sound OK';
+      case 1: return l10n.profileNoiseVeryQuiet;
+      case 2: return l10n.profileNoiseLow;
+      case 3: return l10n.profileNoiseModerate;
+      case 4: return l10n.profileNoiseLively;
+      default: return l10n.profileNoiseAny;
     }
   }
 
-  String _cleanLabel(double v) {
+  String _cleanLabel(AppLocalizations l10n, double v) {
     switch (v.round()) {
-      case 1: return 'Chilled';
-      case 2: return 'Casual';
-      case 3: return 'Balanced';
-      case 4: return 'Organized';
-      default: return 'Immaculate';
+      case 1: return l10n.profileCleanChilled;
+      case 2: return l10n.profileCleanCasual;
+      case 3: return l10n.profileCleanBalanced;
+      case 4: return l10n.profileCleanOrganized;
+      default: return l10n.profileCleanImmaculate;
     }
   }
 
@@ -149,9 +149,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
       );
     }
 
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.colors.surface,
-      appBar: AppBar(title: const Text('Roommate Preferences')),
+      appBar: AppBar(title: Text(l10n.drawerPreferences)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -174,32 +175,33 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 ],
 
                 // ===== HOUSING =====
-                const _SectionTitle('Housing', Icons.home_outlined),
+                _SectionTitle(l10n.profileSectionHousing, Icons.home_outlined),
                 const SizedBox(height: 12),
 
                 AuthField(
                   controller: _budget,
-                  label: 'Budget (per month)',
+                  label: l10n.profileBudgetLabel,
                   hint: '450',
                   prefixIcon: Icons.payments_outlined,
                   keyboardType: TextInputType.number,
+                  validator: (v) => FormValidators.amount(l10n, v, required: false),
                 ),
                 const SizedBox(height: 16),
 
                 DropdownButtonFormField<String>(
                   initialValue: _roomType,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Preferred room type',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.profileRoomTypeLabel,
+                    border: const OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: '', child: Text('No preference')),
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(l10n.profileNoPreference)),
                     DropdownMenuItem(
-                        value: 'private', child: Text('Private room')),
+                        value: 'private', child: Text(l10n.profileRoomPrivate)),
                     DropdownMenuItem(
-                        value: 'shared', child: Text('Shared room')),
-                    DropdownMenuItem(value: 'studio', child: Text('Studio')),
+                        value: 'shared', child: Text(l10n.profileRoomShared)),
+                    DropdownMenuItem(value: 'studio', child: Text(l10n.profileRoomStudio)),
                   ],
                   onChanged: (v) => setState(() => _roomType = v ?? ''),
                 ),
@@ -207,10 +209,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
 
                 AuthField(
                   controller: _maxDistance,
-                  label: 'Max distance to city center (km)',
+                  label: l10n.profileMaxDistanceLabel,
                   hint: '3.5',
                   prefixIcon: Icons.near_me_outlined,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) => FormValidators.distanceKm(l10n, v),
                 ),
                 const SizedBox(height: 16),
 
@@ -234,7 +237,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                         Expanded(
                           child: Text(
                             _moveInDate == null
-                                ? 'Select move-in date'
+                                ? l10n.profileSelectMoveInDate
                                 : _formatDate(_moveInDate!),
                             style: TextStyle(
                               fontSize: 14,
@@ -252,35 +255,35 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 ),
                 if (_moveInDate != null)
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       onPressed: () => setState(() => _moveInDate = null),
-                      child: const Text('Clear date'),
+                      child: Text(l10n.profileClearDate),
                     ),
                   ),
 
                 const SizedBox(height: 24),
 
                 // ===== LIFESTYLE =====
-                const _SectionTitle('Lifestyle', Icons.psychology_outlined),
+                _SectionTitle(l10n.profileSectionLifestyle, Icons.psychology_outlined),
                 const SizedBox(height: 12),
 
                 DropdownButtonFormField<String>(
                   initialValue: _sleepSchedule,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Sleep schedule',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.profileSleepScheduleLabel,
+                    border: const OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: '', child: Text('No preference')),
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(l10n.profileNoPreference)),
                     DropdownMenuItem(
                         value: 'early',
-                        child: Text('Early bird (wake before 7 AM)')),
+                        child: Text(l10n.profileSleepEarly)),
                     DropdownMenuItem(
-                        value: 'normal', child: Text('Normal (7 AM – 11 PM)')),
+                        value: 'normal', child: Text(l10n.profileSleepNormal)),
                     DropdownMenuItem(
-                        value: 'late', child: Text('Night owl (past midnight)')),
+                        value: 'late', child: Text(l10n.profileSleepLate)),
                   ],
                   onChanged: (v) => setState(() => _sleepSchedule = v ?? ''),
                 ),
@@ -289,11 +292,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 // Noise tolerance slider
                 _SliderRow(
                   icon: Icons.volume_up_outlined,
-                  label: 'Noise tolerance',
+                  label: l10n.profileNoiseTolerance,
                   value: _noiseTolerance,
-                  tag: _noiseLabel(_noiseTolerance),
-                  leftLabel: 'Quiet',
-                  rightLabel: 'Loud OK',
+                  tag: _noiseLabel(l10n, _noiseTolerance),
+                  leftLabel: l10n.profileNoiseMin,
+                  rightLabel: l10n.profileNoiseMax,
                   onChanged: (v) => setState(() => _noiseTolerance = v),
                 ),
                 const SizedBox(height: 16),
@@ -301,17 +304,17 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 // Cleanliness slider
                 _SliderRow(
                   icon: Icons.auto_awesome_outlined,
-                  label: 'Cleanliness',
+                  label: l10n.profileCleanliness,
                   value: _cleanliness,
-                  tag: _cleanLabel(_cleanliness),
-                  leftLabel: 'Relaxed',
-                  rightLabel: 'Very tidy',
+                  tag: _cleanLabel(l10n, _cleanliness),
+                  leftLabel: l10n.profileCleanMin,
+                  rightLabel: l10n.profileCleanMax,
                   onChanged: (v) => setState(() => _cleanliness = v),
                 ),
                 const SizedBox(height: 24),
 
                 // ===== PREFERENCES =====
-                const _SectionTitle('Preferences', Icons.verified_user_outlined),
+                _SectionTitle(l10n.profileSectionPreferences, Icons.verified_user_outlined),
                 const SizedBox(height: 12),
 
                 Container(
@@ -324,20 +327,20 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                   child: Column(
                     children: [
                       SwitchListTile(
-                        title: const Text('I smoke'),
-                        subtitle: const Text(
-                          'Includes tobacco and vaping',
-                          style: TextStyle(fontSize: 12),
+                        title: Text(l10n.profileSmoker),
+                        subtitle: Text(
+                          l10n.profileSmokerSubtitle,
+                          style: const TextStyle(fontSize: 12),
                         ),
                         value: _smoker,
                         onChanged: (v) => setState(() => _smoker = v),
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('OK to live with a smoker'),
-                        subtitle: const Text(
-                          'Open to flatmates who smoke',
-                          style: TextStyle(fontSize: 12),
+                        title: Text(l10n.profileAcceptsSmokers),
+                        subtitle: Text(
+                          l10n.profileAcceptsSmokersSubtitle,
+                          style: const TextStyle(fontSize: 12),
                         ),
                         value: _acceptsSmokers,
                         onChanged: (v) =>
@@ -345,10 +348,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('Show me as looking for a room'),
-                        subtitle: const Text(
-                          'Visible to other people searching',
-                          style: TextStyle(fontSize: 12),
+                        title: Text(l10n.profileLookingForRoom),
+                        subtitle: Text(
+                          l10n.profileLookingForRoomSubtitle,
+                          style: const TextStyle(fontSize: 12),
                         ),
                         value: _lookingForRoom,
                         onChanged: (v) =>
@@ -368,12 +371,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                           child: CircularProgressIndicator(
                               color: Colors.white, strokeWidth: 2.5),
                         )
-                      : const Text('Save preferences'),
+                      : Text(l10n.profileSavePreferences),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _saving ? null : () => context.pop(),
-                  child: const Text('Discard changes'),
+                  child: Text(l10n.profileDiscardChanges),
                 ),
               ],
             ),
@@ -401,7 +404,7 @@ class _SectionTitle extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1,
+            letterSpacing: letterSpacingFor(context, 1),
             color: context.colors.primary,
           ),
         ),
@@ -438,7 +441,7 @@ class _SliderRow extends StatelessWidget {
           children: [
             Icon(icon, size: 18, color: context.colors.primary),
             const SizedBox(width: 8),
-            Text('$label: ${value.round()}',
+            Text(AppLocalizations.of(context).profileLabelValue(label, value.round()),
                 style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w600)),
             const Spacer(),

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/auth_exception.dart';
+import '../../../core/l10n/language_picker.dart';
+import '../../../core/l10n/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/l10n/text_spacing.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -40,16 +45,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _deleteAccount() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: const Text(
-            'This permanently deletes your account and all your data. This cannot be undone.'),
+        title: Text(l10n.profileDeleteAccountTitle),
+        content: Text(l10n.profileDeleteAccountMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -57,7 +62,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               minimumSize: const Size(96, 44),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(l10n.profileDelete),
           ),
         ],
       ),
@@ -78,7 +83,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Could not delete your account. Please try again.'),
+          content: Text(l10n.profileDeleteAccountError),
           backgroundColor: context.colors.error,
         ));
       }
@@ -89,17 +94,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.colors.surface,
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.drawerSettings)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
           children: [
+            // ===== Appearance =====
+            _SectionHeader(
+              icon: Icons.palette_outlined,
+              label: l10n.settingsAppearance,
+              color: context.colors.primary,
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: context.colors.surfaceLowest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.translate,
+                        color: context.colors.onSurfaceVariant),
+                    title: Text(l10n.drawerLanguage),
+                    subtitle: Text(
+                      l10n.settingsLanguageSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: Text(
+                      languageName(
+                          l10n, ref.watch(localeProvider).languageCode),
+                      style: TextStyle(
+                          fontSize: 13, color: context.colors.outline),
+                    ),
+                    onTap: () => showLanguagePicker(context),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: Icon(Icons.dark_mode_outlined,
+                        color: context.colors.onSurfaceVariant),
+                    title: Text(l10n.drawerDarkMode),
+                    value: ref.watch(themeProvider) == ThemeMode.dark,
+                    onChanged: (_) =>
+                        ref.read(themeProvider.notifier).toggleTheme(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
             // ===== Notifications =====
             _SectionHeader(
               icon: Icons.notifications_active_outlined,
-              label: 'Notifications',
+              label: l10n.profileNotifications,
               color: context.colors.primary,
             ),
             const SizedBox(height: 8),
@@ -111,10 +161,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 children: [
                   SwitchListTile(
-                    title: const Text('Enable push notifications'),
-                    subtitle: const Text(
-                      'Alerts for requests and messages',
-                      style: TextStyle(fontSize: 12),
+                    title: Text(l10n.profilePushEnabled),
+                    subtitle: Text(
+                      l10n.profilePushEnabledSubtitle,
+                      style: const TextStyle(fontSize: 12),
                     ),
                     value: _pushEnabled,
                     onChanged: (v) {
@@ -124,10 +174,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    title: const Text('Housing request updates'),
-                    subtitle: const Text(
-                      'Acceptances, declines, new requests',
-                      style: TextStyle(fontSize: 12),
+                    title: Text(l10n.profileNotifyRequests),
+                    subtitle: Text(
+                      l10n.profileNotifyRequestsSubtitle,
+                      style: const TextStyle(fontSize: 12),
                     ),
                     value: _notifyRequests,
                     onChanged: (v) {
@@ -137,10 +187,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    title: const Text('New messages'),
-                    subtitle: const Text(
-                      'Direct chat notifications',
-                      style: TextStyle(fontSize: 12),
+                    title: Text(l10n.profileNotifyMessages),
+                    subtitle: Text(
+                      l10n.profileNotifyMessagesSubtitle,
+                      style: const TextStyle(fontSize: 12),
                     ),
                     value: _notifyMessages,
                     onChanged: (v) {
@@ -177,13 +227,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Privacy First',
-                            style: TextStyle(
+                        Text(l10n.profilePrivacyTitle,
+                            style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text(
-                          'Your contact details stay private until you accept a connection.',
+                          l10n.profilePrivacyMessage,
                           style: TextStyle(
                               fontSize: 12,
                               color: context.colors.onSurfaceVariant),
@@ -199,7 +249,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             // ===== Danger zone =====
             _SectionHeader(
               icon: Icons.warning_amber_outlined,
-              label: 'Danger Zone',
+              label: l10n.profileDangerZone,
               color: context.colors.error,
             ),
             const SizedBox(height: 8),
@@ -212,12 +262,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Delete Account',
-                      style: TextStyle(
+                  Text(l10n.profileDeleteAccount,
+                      style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
-                    'Removing your account will erase all your data. This action is permanent.',
+                    l10n.profileDeleteAccountWarning,
                     style: TextStyle(
                         fontSize: 12, color: context.colors.onSurfaceVariant),
                   ),
@@ -236,8 +286,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             )
                           : const Icon(Icons.delete_outline, size: 20),
                       label: Text(_deleting
-                          ? 'Deleting…'
-                          : 'Delete my account'),
+                          ? l10n.profileDeleting
+                          : l10n.profileDeleteMyAccount),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: context.colors.error,
                         side: BorderSide(color: context.colors.error),
@@ -301,7 +351,7 @@ class _SectionHeader extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1,
+              letterSpacing: letterSpacingFor(context, 1),
               color: color,
             ),
           ),

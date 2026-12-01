@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
 class HomeSearchBar extends StatelessWidget {
   const HomeSearchBar({super.key});
@@ -26,7 +27,7 @@ class HomeSearchBar extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Search housing, areas, or roommates…',
+                AppLocalizations.of(context).homeSearchBarHint,
                 style: TextStyle(
                   fontSize: 13,
                   color: context.colors.outline,

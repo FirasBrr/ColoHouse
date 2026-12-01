@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/errors/auth_exception.dart';
+import '../../../../core/forms/form_validators.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/ui/widgets/auth_field.dart';
 import '../models/listing.dart';
+import '../../../l10n/app_localizations.dart';
 
 class EditListingScreen extends ConsumerStatefulWidget {
   final HousingListing listing;
@@ -29,6 +32,10 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
   
   // Local state to track photos so we can remove them from the UI
   late List<ListingPhoto> _currentPhotos;
+  bool _uploading = false;
+
+  // Same limit as the backend
+  static const _maxPhotos = 8;
 
   bool _loading = false;
   String? _error;
@@ -54,17 +61,18 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
   }
 
   Future<void> _deletePhoto(int photoId) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Photo?'),
-        content: const Text('Are you sure you want to remove this photo?'),
+        title: Text(l10n.listingDeletePhotoTitle),
+        content: Text(l10n.listingDeletePhotoMessage),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.colors.error),
-            onPressed: () => Navigator.pop(ctx, true), 
-            child: const Text('Delete')
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.listingDelete)
           ),
         ],
       ),
@@ -86,7 +94,7 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Photo deleted')),
+          SnackBar(content: Text(l10n.listingPhotoDeleted)),
         );
       }
     } on AuthException catch (e) {
@@ -98,17 +106,47 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
     }
   }
 
+  Future<void> _addPhotos() async {
+    final l10n = AppLocalizations.of(context);
+    final remaining = _maxPhotos - _currentPhotos.length;
+    final picked = await ImagePicker().pickMultiImage(imageQuality: 70);
+    if (picked.isEmpty || !mounted) return;
+
+    setState(() => _uploading = true);
+    try {
+      final id = widget.listing.id;
+      await ref.read(authRepoProvider).api.uploadMultiplePhotos(id, picked.take(remaining).map((f) => f.path).toList());
+      // The upload doesn't return the photos: read the listing again to show them
+      ref.invalidate(listingDetailsProvider(id));
+      ref.invalidate(listingsProvider(''));
+      ref.invalidate(myListingsProvider);
+      final fresh = await ref.read(listingDetailsProvider(id).future);
+      if (!mounted) return;
+      setState(() => _currentPhotos = List.from(fresh.photos));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.listingPhotosAdded)));
+    } on AuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: context.colors.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    
+    final l10n = AppLocalizations.of(context);
+
     setState(() { _loading = true; _error = null; });
 
     try {
       await ref.read(authRepoProvider).api.updateListing(widget.listing.id, {
         'title': _title.text.trim(),
         'description': _desc.text.trim(),
-        'rent': int.parse(_rent.text),
-        'deposit': _deposit.text.isEmpty ? 0 : int.parse(_deposit.text),
+        'rent': int.parse(_rent.text.trim()),
+        'deposit': _deposit.text.trim().isEmpty ? 0 : int.parse(_deposit.text.trim()),
         'address': _address.text.trim(),
         'rules': _rules.text.trim(),
         'status': _isActive ? 'active' : 'paused',
@@ -120,14 +158,14 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Listing updated!')),
+          SnackBar(content: Text(l10n.listingUpdated)),
         );
         context.pop();
       }
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Error: $e');
+      setState(() => _error = l10n.commonError);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -135,9 +173,10 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.colors.surface,
-      appBar: AppBar(title: const Text('Edit Listing')),
+      appBar: AppBar(title: Text(l10n.listingEditTitle)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -156,18 +195,20 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
                 ],
 
                 // ===== CURRENT PHOTOS SECTION =====
-                if (_currentPhotos.isNotEmpty) ...[
-                  const Text('Current Photos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ...[
+                  Text(l10n.listingCurrentPhotos, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('Tap the X to remove a photo', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                  Text(l10n.listingRemovePhotoHint, style: TextStyle(fontSize: 12, color: context.colors.outline)),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 100,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: _currentPhotos.length,
+                      // Last tile adds photos (up to 8)
+                      itemCount: _currentPhotos.length + (_currentPhotos.length < _maxPhotos ? 1 : 0),
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
+                        if (index == _currentPhotos.length) return _addPhotoTile(l10n);
                         final photo = _currentPhotos[index];
                         return Stack(
                           children: [
@@ -179,16 +220,16 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
                               ),
                             ),
                             if (index == 0)
-                              Positioned(
-                                bottom: 4, left: 4,
+                              PositionedDirectional(
+                                bottom: 4, start: 4,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(color: context.colors.primary, borderRadius: BorderRadius.circular(6)),
-                                  child: const Text('Cover', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                  child: Text(l10n.listingCoverBadge, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                 ),
                               ),
-                            Positioned(
-                              top: 4, right: 4,
+                            PositionedDirectional(
+                              top: 4, end: 4,
                               child: InkWell(
                                 onTap: () => _deletePhoto(photo.id),
                                 child: Container(
@@ -214,46 +255,74 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
                     border: Border.all(color: context.colors.outlineVariant),
                   ),
                   child: SwitchListTile(
-                    title: const Text('Listing is Active'),
-                    subtitle: const Text('Turn off to pause and hide from search'),
+                    title: Text(l10n.listingActiveToggle),
+                    subtitle: Text(l10n.listingActiveToggleHint),
                     value: _isActive,
                     onChanged: (v) => setState(() => _isActive = v),
                   ),
                 ),
                 const SizedBox(height: 20),
 
-                AuthField(controller: _title, label: 'Listing Title'),
+                AuthField(controller: _title, label: l10n.listingTitleLabel, validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, min: 5, max: 120)),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _desc,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder(), alignLabelWithHint: true),
+                  decoration: InputDecoration(labelText: l10n.listingDescriptionLabel, border: const OutlineInputBorder(), alignLabelWithHint: true),
+                  validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, min: 10, max: 3000),
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: AuthField(controller: _rent, label: 'Rent (TND)', keyboardType: TextInputType.number)),
+                    Expanded(child: AuthField(controller: _rent, label: l10n.listingRentLabel, keyboardType: TextInputType.number, validator: (v) => FormValidators.amount(AppLocalizations.of(context), v))),
                     const SizedBox(width: 12),
-                    Expanded(child: AuthField(controller: _deposit, label: 'Deposit (TND)', keyboardType: TextInputType.number)),
+                    Expanded(child: AuthField(controller: _deposit, label: l10n.listingDepositLabel, keyboardType: TextInputType.number, validator: (v) => FormValidators.amount(AppLocalizations.of(context), v, required: false, min: 0))),
                   ],
                 ),
                 const SizedBox(height: 16),
-                AuthField(controller: _address, label: 'Exact Address'),
+                AuthField(controller: _address, label: l10n.listingAddressLabel, validator: (v) => FormValidators.requiredText(AppLocalizations.of(context), v, max: 255)),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _rules,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'House Rules', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: l10n.listingHouseRules, border: const OutlineInputBorder()),
+                  validator: (v) => FormValidators.optionalText(AppLocalizations.of(context), v, max: 1000),
                 ),
                 const SizedBox(height: 32),
                 FilledButton(
                   onPressed: _loading ? null : _save,
-                  child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('Save Changes'),
+                  child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(l10n.listingSaveChanges),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _addPhotoTile(AppLocalizations l10n) {
+    return InkWell(
+      onTap: _uploading ? null : _addPhotos,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 100,
+        height: 100,
+        decoration: BoxDecoration(
+          color: context.colors.surfaceLow,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.colors.outlineVariant),
+        ),
+        child: _uploading
+            ? const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)))
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add_a_photo_outlined, color: context.colors.primary),
+                  const SizedBox(height: 6),
+                  Text(l10n.listingAddPhotos, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: context.colors.primary)),
+                ],
+              ),
       ),
     );
   }

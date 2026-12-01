@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/ui/widgets/auth_field.dart';
 
@@ -65,7 +66,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile picture updated!')),
+          SnackBar(content: Text(AppLocalizations.of(context).profilePictureUpdated)),
         );
       }
     } on AuthException catch (e) {
@@ -77,7 +78,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: context.colors.error),
+          SnackBar(content: Text(AppLocalizations.of(context).profileErrorDetail('$e')), backgroundColor: context.colors.error),
         );
       }
     } finally {
@@ -87,6 +88,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _saving = true;
       _error = null;
@@ -104,14 +106,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       await ref.read(authProvider.notifier).refreshUser();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated')),
+          SnackBar(content: Text(l10n.profileUpdated)),
         );
         context.pop();
       }
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Unexpected error: $e');
+      setState(() => _error = l10n.profileUnexpectedError('$e'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -119,12 +121,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final citiesAsync = ref.watch(cityListProvider);
     final user = ref.watch(authProvider).user;
 
     return Scaffold(
       backgroundColor: context.colors.surface,
-      appBar: AppBar(title: const Text('Edit Profile')),
+      appBar: AppBar(title: Text(l10n.profileEditProfile)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -154,8 +157,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         Expanded(
                           child: Text(
                             user.isVerified
-                                ? 'Your account is verified.'
-                                : 'Fill in your profile completely. An admin will review and verify your account.',
+                                ? l10n.profileAccountVerified
+                                : l10n.profileVerificationHint,
                             style: TextStyle(
                               fontSize: 12,
                               color: user.isVerified ? context.colors.primaryDark : context.colors.tertiary,
@@ -199,9 +202,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                         : Icon(Icons.person, size: 48, color: context.colors.outline),
                               ),
                             ),
-                            Positioned(
+                            PositionedDirectional(
                               bottom: 0,
-                              right: 0,
+                              end: 0,
                               child: Container(
                                 width: 32,
                                 height: 32,
@@ -218,7 +221,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Tap to change photo',
+                        l10n.profileTapToChangePhoto,
                         style: TextStyle(
                           fontSize: 12,
                           color: context.colors.primary,
@@ -255,16 +258,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     Expanded(
                       child: AuthField(
                         controller: _firstName,
-                        label: 'First name',
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        label: l10n.authFirstName,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? l10n.validationRequired : null,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: AuthField(
                         controller: _lastName,
-                        label: 'Last name',
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        label: l10n.authLastName,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? l10n.validationRequired : null,
                       ),
                     ),
                   ],
@@ -273,7 +276,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
                 AuthField(
                   controller: _phone,
-                  label: 'Phone number',
+                  label: l10n.profilePhoneNumber,
                   hint: '+216 12 345 678',
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
@@ -284,10 +287,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   controller: _bio,
                   maxLines: 3,
                   maxLength: 500,
-                  decoration: const InputDecoration(
-                    labelText: 'Bio',
-                    hintText: 'Tell others about yourself…',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.profileBio,
+                    hintText: l10n.profileBioHint,
+                    border: const OutlineInputBorder(),
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -295,16 +298,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
                 AuthField(
                   controller: _institution,
-                  label: 'Institution / Organization (optional)',
-                  hint: 'Company, school, or leave blank',
+                  label: l10n.profileInstitutionLabel,
+                  hint: l10n.profileInstitutionHint,
                   prefixIcon: Icons.school_outlined,
                 ),
                 const SizedBox(height: 16),
 
                 AuthField(
                   controller: _occupation,
-                  label: 'Occupation / Field (optional)',
-                  hint: 'e.g. Engineer, Designer, Student',
+                  label: l10n.profileOccupationLabel,
+                  hint: l10n.profileOccupationHint,
                   prefixIcon: Icons.work_outline,
                 ),
                 const SizedBox(height: 16),
@@ -315,20 +318,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
                   error: (e, _) => Text(
-                    'Failed to load cities: $e',
+                    l10n.profileCitiesLoadError('$e'),
                     style: TextStyle(color: context.colors.error),
                   ),
                   data: (cities) => DropdownButtonFormField<int?>(
                     initialValue: _cityId,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'City (optional)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.profileCityOptional,
+                      border: const OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<int?>(
+                      DropdownMenuItem<int?>(
                         value: null,
-                        child: Text('None'),
+                        child: Text(l10n.profileCityNone),
                       ),
                       ...cities.map(
                         (c) => DropdownMenuItem<int?>(
@@ -353,12 +356,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           height: 22,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                         )
-                      : const Text('Save changes'),
+                      : Text(l10n.profileSaveChanges),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _saving ? null : () => context.pop(),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.commonCancel),
                 ),
               ],
             ),

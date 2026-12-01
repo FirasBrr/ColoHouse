@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
+import 'app_drawer.dart';
 
-/// Shared shell with bottom navigation for the 5 main tabs.
+/// Shared shell of the 5 main tabs: Material BottomNavigationBar + side Drawer.
 class MainScaffold extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -20,8 +22,14 @@ class MainScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
+      key: mainScaffoldKey,
       backgroundColor: context.colors.surface,
+      drawer: AppDrawer(
+        currentIndex: navigationShell.currentIndex,
+        onSelectTab: _goBranch,
+      ),
       // Dark status bar icons on the light tabs, light ones in dark mode (listing details leaves them white over its photo)
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
@@ -33,7 +41,6 @@ class MainScaffold extends ConsumerWidget {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: context.colors.surfaceLowest,
           // The shadow doesn't show in dark mode and the bar matches the cards, a thin line separates them
           border: isDark ? Border(top: BorderSide(color: context.colors.outlineVariant)) : null,
           boxShadow: [
@@ -44,135 +51,70 @@ class MainScaffold extends ConsumerWidget {
             ),
           ],
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              children: [
-                _NavItem(
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home,
-                  label: 'Home',
-                  selected: navigationShell.currentIndex == 0,
-                  onTap: () => _goBranch(0),
-                ),
-                _NavItem(
-                  icon: Icons.search_outlined,
-                  activeIcon: Icons.search,
-                  label: 'Search',
-                  selected: navigationShell.currentIndex == 1,
-                  onTap: () => _goBranch(1),
-                ),
-                _PostButton(
-                  onTap: () => _goBranch(2),
-                  isCenter: true,
-                ),
-                _NavItem(
-                  icon: Icons.chat_bubble_outline,
-                  activeIcon: Icons.chat_bubble,
-                  label: 'Chat',
-                  selected: navigationShell.currentIndex == 3,
-                  onTap: () => _goBranch(3),
-                ),
-                _NavItem(
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
-                  label: 'Profile',
-                  selected: navigationShell.currentIndex == 4,
-                  onTap: () => _goBranch(4),
-                ),
-              ],
+        child: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: navigationShell.currentIndex,
+          onTap: _goBranch,
+          elevation: 0,
+          backgroundColor: context.colors.surfaceLowest,
+          selectedItemColor: context.colors.primary,
+          unselectedItemColor: context.colors.outline,
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+          items: [
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: const Icon(Icons.home),
+              label: l10n.navHome,
             ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.search_outlined),
+              activeIcon: const Icon(Icons.search),
+              label: l10n.navSearch,
+            ),
+            BottomNavigationBarItem(
+              icon: const _PostIcon(),
+              label: l10n.navPost,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.chat_bubble_outline),
+              activeIcon: const Icon(Icons.chat_bubble),
+              label: l10n.navChat,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.person_outline),
+              activeIcon: const Icon(Icons.person),
+              label: l10n.navProfile,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Green circle with a "+" for the center Post tab.
+class _PostIcon extends StatelessWidget {
+  const _PostIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: context.colors.primary,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: context.colors.primary.withValues(alpha: 0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? context.colors.primary : context.colors.outline;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(selected ? activeIcon : icon, size: 22, color: color),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PostButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final bool isCenter;
-  const _PostButton({required this.onTap, this.isCenter = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: context.colors.primary,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: context.colors.primary.withValues(alpha: 0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Icon(Icons.add, color: Colors.white, size: 22),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Post',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: context.colors.outline,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: const Icon(Icons.add, color: Colors.white, size: 22),
     );
   }
 }

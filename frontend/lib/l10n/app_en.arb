@@ -1,0 +1,906 @@
+{
+  "@@locale": "en",
+  "appTitle": "ColoHouse",
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navPost": "Post",
+  "navChat": "Chat",
+  "navProfile": "Profile",
+  "drawerOpenMenu": "Open menu",
+  "drawerHome": "Home",
+  "drawerSearch": "Search housing",
+  "drawerPostListing": "Post a listing",
+  "drawerMessages": "Messages",
+  "drawerRoommates": "Compatible roommates",
+  "drawerNotifications": "Notifications",
+  "drawerPreferences": "Roommate preferences",
+  "drawerSettings": "Settings",
+  "drawerDarkMode": "Dark mode",
+  "drawerLanguage": "Language",
+  "drawerLogout": "Log out",
+  "languageTitle": "Choose a language",
+  "languageEnglish": "English",
+  "languageFrench": "Français",
+  "languageArabic": "العربية",
+  "themeSwitchToLight": "Switch to light mode",
+  "themeSwitchToDark": "Switch to dark mode",
+  "commonRetry": "Retry",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonClose": "Close",
+  "commonError": "Something went wrong. Try again.",
+  "drawerProfile": "My profile",
+  "adLabel": "Advertisement",
+  "postSuccessTitle": "Listing published!",
+  "postSuccessMessage": "Students can now find your place.",
+  "settingsAppearance": "Appearance",
+  "settingsLanguageSubtitle": "Language of the app and of the notifications",
+  "validationRequired": "Required",
+  "validationFieldRequired": "{field} is required",
+  "@validationFieldRequired": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "validationFieldTooLong": "{field} is too long",
+  "@validationFieldTooLong": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "validationEmailRequired": "Email is required",
+  "validationEmailInvalid": "Enter a valid email address (e.g. you@example.com)",
+  "validationPasswordRequired": "Password is required",
+  "validationPasswordLength": "Use at least 8 characters",
+  "validationPasswordLetter": "Add at least one letter",
+  "validationPasswordDigit": "Add at least one digit",
+  "validationMinChars": "Use at least {min} characters",
+  "@validationMinChars": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "validationMaxChars": "Use at most {max} characters",
+  "@validationMaxChars": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "validationWholeNumber": "Enter a whole number",
+  "validationMinValue": "Must be at least {min}",
+  "@validationMinValue": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "validationMaxValue": "Must be at most {max}",
+  "@validationMaxValue": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "validationDecimal": "Enter a number, e.g. 3.5",
+  "validationMoreThanZero": "Must be more than 0",
+  "validationMaxKm": "Must be at most {max} km",
+  "@validationMaxKm": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "authFirstName": "First name",
+  "authLastName": "Last name",
+  "aiSearchTooltip": "Search with AI",
+  "aiSearchTitle": "Search with AI",
+  "aiSearchSubtitle": "Describe the place you want in your own words, in any language.",
+  "aiSearchHint": "e.g. a private room in Tunis under 400 TND for January",
+  "aiSearchExample1": "Private room in Tunis under 400 TND",
+  "aiSearchExample2": "Cheapest studio in Sousse",
+  "aiSearchExample3": "Shared room available in January",
+  "aiSearchButton": "Find listings",
+  "aiSearchLoading": "Understanding your search…",
+  "aiSearchApplied": "Filters set by AI. You can adjust them anytime.",
+  "aiSearchFallbackNotice": "AI is unavailable right now, a simple search was used.",
+  "aiExplainButton": "Explain this match with AI",
+  "aiExplainLoading": "Writing the explanation…",
+  "aiExplainTitle": "AI explanation",
+  "aiExplainFallbackTitle": "Summary",
+  "aiExplainDisclaimer": "The score is computed by ColoHouse. The AI only puts it into words.",
+  "authErrorInvalidCredentials": "Invalid email or password.",
+  "authErrorServerUnreachable": "Cannot reach the server. Is the backend running?",
+  "authErrorServerSlow": "The server is taking too long to answer. Try again.",
+  "authErrorSessionExpired": "Your session expired. Log in again.",
+  "authErrorGoogleNoToken": "Google did not return an ID token. Try again.",
+  "authErrorGoogleFailedCode": "Google sign-in failed ({code}). Try again.",
+  "@authErrorGoogleFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrorGoogleFailed": "Google sign-in failed. Please try again.",
+  "authErrorInvalidEmail": "This email address is not valid.",
+  "authErrorUserDisabled": "This account has been disabled.",
+  "authErrorEmailInUse": "An account already exists with this email. Log in instead.",
+  "authErrorWeakPassword": "The password is too weak (at least 6 characters).",
+  "authErrorTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "authErrorNoInternet": "No internet connection.",
+  "authErrorOtherSignInMethod": "This email is already used with another sign-in method.",
+  "authErrorMethodNotEnabled": "This sign-in method is not enabled in Firebase.",
+  "authErrorFailed": "Authentication failed. Try again.",
+  "authErrorSendEmail": "Could not send the email. Try again.",
+  "authErrorNoAccountForEmail": "No account uses this email.",
+  "authLoginTitle": "Welcome back",
+  "authLoginSubtitle": "Log in to continue your housing search",
+  "authTrustedPlatform": "TRUSTED HOUSING PLATFORM",
+  "authEmailLabel": "Email",
+  "authPasswordLabel": "Password",
+  "authForgotPassword": "Forgot password?",
+  "authLogIn": "Log in",
+  "authNoAccount": "Don't have an account?",
+  "authRegisterLink": "Register",
+  "authPrivacyProtected": "Your Privacy & Identity Protected",
+  "authVerifyEmailFirst": "Verify your email first",
+  "authResetLinkSent": "If an account exists for {email}, a reset link is on its way.",
+  "@authResetLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authCreateAccount": "Create account",
+  "authRegisterTagline": "SHARED LIVING, SIMPLIFIED",
+  "authRegisterHeading": "Join Colohouse",
+  "authRegisterSubtitle": "Find housing and roommates that fit you",
+  "authPasswordHint": "8+ characters, a letter and a digit",
+  "authPasswordWeak": "Weak",
+  "authPasswordFair": "Fair",
+  "authPasswordStrong": "Strong",
+  "authConfirmPasswordLabel": "Confirm password",
+  "authConfirmPasswordHint": "Re-enter password",
+  "authConfirmPasswordRequired": "Please confirm your password",
+  "authPasswordsDoNotMatch": "Passwords do not match",
+  "authVerifyInfoTitle": "Verify your email to get started",
+  "authVerifyInfoBody": "We'll send you a link to confirm your address, then you can find roommates and listings.",
+  "authHaveAccount": "Already have an account?",
+  "authTermsNotice": "By registering, you agree to Colohouse Terms of Service and Community Guidelines.",
+  "authSplashSubtitle": "Find your next home",
+  "authSplashTagline": "SHARED LIVING SIMPLIFIED",
+  "authVerifyTitle": "Check your inbox",
+  "authVerifySentTo": "We sent a verification link to",
+  "authVerifyYourEmail": "your email address",
+  "authVerifyStep1": "Open the email from Colohouse (check your spam folder too).",
+  "authVerifyStep2": "Tap the verification link inside.",
+  "authVerifyStep3": "Come back here and tap \"{button}\".",
+  "@authVerifyStep3": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "authVerifiedButton": "I've verified my email",
+  "authUseAnotherAccount": "Use another account",
+  "authResendEmail": "Resend email",
+  "authResendEmailIn": "Resend email in {seconds}s",
+  "@authResendEmailIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authEmailNotVerifiedYet": "Your email is not verified yet. Click the link in the email.",
+  "authVerificationEmailResent": "A new verification email is on its way.",
+  "authResetPasswordTitle": "Reset your password",
+  "authResetPasswordBody": "Enter your account email and we'll send you a link to choose a new password.",
+  "authSendLink": "Send link",
+  "authContinueWithGoogle": "Continue with Google",
+  "authConnecting": "Connecting…",
+  "authOr": "or",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "homeGreetingWithName": "{greeting}, {name}",
+  "@homeGreetingWithName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Here's what's happening near you",
+  "homeRecentListings": "Recent Listings",
+  "homeListingsLoadError": "Could not load listings.",
+  "homeNoListingsTitle": "No listings yet",
+  "homeNoListingsSubtitle": "Be the first to post a room!",
+  "homePotentialRoommates": "Potential roommates",
+  "homeSearchBarHint": "Search housing, areas, or roommates…",
+  "homeActionBrowse": "Browse",
+  "homeRoommates": "Roommates",
+  "homeActionPost": "Post",
+  "homeActionPreferences": "Preferences",
+  "homeSeeAll": "See all",
+  "homeVerificationMessage": "Complete your profile to get verified and unlock all features.",
+  "homeVerificationFix": "Fix",
+  "homeSearchHint": "Search rooms, areas...",
+  "homeTabRooms": "Rooms & Homes",
+  "homePlacesFound": "{count, plural, =0{No places found} =1{1 place found} other{{count} places found}}",
+  "@homePlacesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearching": "Searching...",
+  "homeClearFilters": "Clear filters",
+  "homeFilters": "Filters",
+  "homeViewList": "List",
+  "homeViewMap": "Map",
+  "homeNoMatchingListings": "No listings match these filters.",
+  "homeNoListingsFound": "No listings found.",
+  "homePostSelectCity": "Please select a city",
+  "homePostPhotoRequired": "Please add at least one photo",
+  "homePostTitle": "Post a Listing",
+  "homePostPhotos": "Photos",
+  "homePostPhotosHint": "First photo will be the cover",
+  "homePostCover": "Cover",
+  "homePostAddPhoto": "Add Photo",
+  "homePostDetails": "Listing Details",
+  "homePostTitleLabel": "Title",
+  "homePostTitleHint": "e.g. Sunny private room",
+  "homePostDescription": "Description",
+  "homePostRent": "Rent (TND)",
+  "homePostDeposit": "Deposit (TND)",
+  "homeRoomType": "Room type",
+  "homeRoomPrivateRoom": "Private room",
+  "homeRoomSharedRoom": "Shared room",
+  "homeRoomPrivate": "Private",
+  "homeRoomShared": "Shared",
+  "homeRoomStudio": "Studio",
+  "homePostAvailableFrom": "Available from",
+  "homePostLocation": "Location",
+  "homeCity": "City",
+  "homeCitiesLoadError": "Could not load cities.",
+  "homePostAddress": "Exact Address",
+  "homePostAddressHint": "Street name, building...",
+  "homePostPinpoint": "Pinpoint the exact location:",
+  "homePostRules": "House Rules",
+  "homePostRulesHint": "e.g. No smoking, no pets, quiet after 10 PM...",
+  "homePostPublish": "Publish Listing",
+  "homeCardAvailable": "Available {date}",
+  "@homeCardAvailable": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardVerifiedHost": "Verified Host",
+  "homeCardSharedBath": "Shared Bath",
+  "homePerMonth": "/ month",
+  "homeCardUtilitiesIncluded": "All utilities included",
+  "homeCardExplore": "Explore",
+  "homeFilterAny": "Any",
+  "homeFilterRentError": "Min rent must be lower than max rent",
+  "homeFilterAnyCity": "Any city",
+  "homeFilterMonthlyRent": "Monthly rent (TND)",
+  "homeFilterMin": "Min",
+  "homeFilterMax": "Max",
+  "homeFilterNoLimit": "No limit",
+  "homeFilterAvailableBy": "Available by",
+  "homeFilterAnyDate": "Any date",
+  "homeFilterDistance": "Distance",
+  "homeFilterChooseCity": "Choose a city to search by distance",
+  "homeFilterAnyDistance": "Any distance",
+  "homeFilterWithinKm": "Within {km} km of the city center",
+  "@homeFilterWithinKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "homeKm": "{km} km",
+  "@homeKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFilterSortBy": "Sort by",
+  "homeSortNewest": "Newest first",
+  "homeSortPriceLow": "Price: low to high",
+  "homeSortPriceHigh": "Price: high to low",
+  "homeSortDistance": "Distance from city center",
+  "homeFilterReset": "Reset",
+  "homeFilterApply": "Apply filters",
+  "homeMapAttribution": "OpenStreetMap contributors",
+  "homeMapNoResults": "No listings match your search.",
+  "homeMapMissingLocation": "{count, plural, =1{1 listing has no location and is only in the list.} other{{count} listings have no location and are only in the list.}}",
+  "@homeMapMissingLocation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeMapPlacesAtSpot": "{count, plural, =1{1 place at this spot} other{{count} places at this spot}}",
+  "@homeMapPlacesAtSpot": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingSendApplicationTitle": "Send Application",
+  "listingSendApplicationMessage": "Send a message to {name} to ask for this room.",
+  "@listingSendApplicationMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listingApplicationHint": "Hi, I am interested...",
+  "listingApplyNow": "Apply Now",
+  "listingApplicationSent": "Application sent successfully!",
+  "listingDeleteTitle": "Delete Listing?",
+  "listingDeleteMessage": "This will hide the listing from the search. You cannot undo this.",
+  "listingDelete": "Delete",
+  "listingDeleted": "Listing deleted",
+  "listingEditPauseMenu": "Edit / Pause Listing",
+  "listingDeleteMenu": "Delete Listing",
+  "listingPhotoCount": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@listingPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingVerifiedHost": "VERIFIED HOST",
+  "listingPerMonth": "/ month",
+  "listingPerMonthShort": "/ mo",
+  "listingUtilitiesIncluded": "Utilities included",
+  "listingRefundableDeposit": "Refundable Deposit",
+  "listingAvailableFrom": "Available {date}",
+  "@listingAvailableFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listingDistanceAway": "{distance} km away",
+  "@listingDistanceAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "listingAboutPlace": "About this place",
+  "listingPhotoGallery": "Photo Gallery",
+  "listingHouseRules": "House Rules",
+  "listingNeighborhood": "Neighborhood",
+  "listingHostName": "Host: {name}",
+  "@listingHostName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listingSending": "Sending...",
+  "listingApplyAgain": "Apply Again",
+  "listingPreviousRequestDeclined": "Your previous request was declined by the host.",
+  "listingPreviousRequestCancelled": "You cancelled your previous request.",
+  "listingPreviousRequestStatus": "Your previous request was {status}.",
+  "@listingPreviousRequestStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "listingRequestPending": "Request PENDING",
+  "listingRequestAccepted": "Request ACCEPTED",
+  "listingRequestDeclined": "Request DECLINED",
+  "listingRequestCancelled": "Request CANCELLED",
+  "listingRequestStatus": "Request {status}",
+  "@listingRequestStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "listingRoomPrivate": "Private room",
+  "listingRoomShared": "Shared room",
+  "listingRoomStudio": "Studio",
+  "listingDeletePhotoTitle": "Delete Photo?",
+  "listingDeletePhotoMessage": "Are you sure you want to remove this photo?",
+  "listingPhotoDeleted": "Photo deleted",
+  "listingUpdated": "Listing updated!",
+  "listingEditTitle": "Edit Listing",
+  "listingCurrentPhotos": "Current Photos",
+  "listingRemovePhotoHint": "Tap the X to remove a photo",
+  "listingCoverBadge": "Cover",
+  "listingActiveToggle": "Listing is Active",
+  "listingActiveToggleHint": "Turn off to pause and hide from search",
+  "listingTitleLabel": "Listing Title",
+  "listingDescriptionLabel": "Description",
+  "listingRentLabel": "Rent (TND)",
+  "listingDepositLabel": "Deposit (TND)",
+  "listingAddressLabel": "Exact Address",
+  "listingSaveChanges": "Save Changes",
+  "profileMyProfile": "My profile",
+  "profileEditProfile": "Edit profile",
+  "profileYourName": "Your name",
+  "profilePersonalInfo": "Personal info",
+  "profilePhone": "Phone",
+  "profileBio": "Bio",
+  "profileBackground": "Background",
+  "profileInstitution": "Institution",
+  "profileOccupation": "Occupation",
+  "profileCity": "City",
+  "profileNotSet": "Not set",
+  "profileErrorDetail": "Error: {error}",
+  "@profileErrorDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMyListings": "My listings",
+  "profileListingActive": "Active",
+  "profileListingPaused": "Paused",
+  "profileListingClosed": "Closed",
+  "profileSettingsPrivacy": "Settings & privacy",
+  "profileFooterTagline": "Colohouse — Find your home",
+  "profileVerified": "Verified account",
+  "profileNotVerified": "Not verified — complete your profile",
+  "profilePictureUpdated": "Profile picture updated!",
+  "profileUpdated": "Profile updated",
+  "profileUnexpectedError": "Unexpected error: {error}",
+  "@profileUnexpectedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "profileAccountVerified": "Your account is verified.",
+  "profileVerificationHint": "Fill in your profile completely. An admin will review and verify your account.",
+  "profileTapToChangePhoto": "Tap to change photo",
+  "profilePhoneNumber": "Phone number",
+  "profileBioHint": "Tell others about yourself…",
+  "profileInstitutionLabel": "Institution / Organization (optional)",
+  "profileInstitutionHint": "Company, school, or leave blank",
+  "profileOccupationLabel": "Occupation / Field (optional)",
+  "profileOccupationHint": "e.g. Engineer, Designer, Student",
+  "profileCitiesLoadError": "Failed to load cities: {error}",
+  "@profileCitiesLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "profileCityOptional": "City (optional)",
+  "profileCityNone": "None",
+  "profileSaveChanges": "Save changes",
+  "profilePreferencesSaved": "Preferences saved",
+  "profileNoiseVeryQuiet": "Very quiet",
+  "profileNoiseLow": "Low noise",
+  "profileNoiseModerate": "Moderate",
+  "profileNoiseLively": "Lively",
+  "profileNoiseAny": "Any sound OK",
+  "profileCleanChilled": "Chilled",
+  "profileCleanCasual": "Casual",
+  "profileCleanBalanced": "Balanced",
+  "profileCleanOrganized": "Organized",
+  "profileCleanImmaculate": "Immaculate",
+  "profileSectionHousing": "Housing",
+  "profileBudgetLabel": "Budget (per month)",
+  "profileRoomTypeLabel": "Preferred room type",
+  "profileNoPreference": "No preference",
+  "profileRoomPrivate": "Private room",
+  "profileRoomShared": "Shared room",
+  "profileRoomStudio": "Studio",
+  "profileMaxDistanceLabel": "Max distance to city center (km)",
+  "profileSelectMoveInDate": "Select move-in date",
+  "profileClearDate": "Clear date",
+  "profileSectionLifestyle": "Lifestyle",
+  "profileSleepScheduleLabel": "Sleep schedule",
+  "profileSleepEarly": "Early bird (wake before 7 AM)",
+  "profileSleepNormal": "Normal (7 AM – 11 PM)",
+  "profileSleepLate": "Night owl (past midnight)",
+  "profileNoiseTolerance": "Noise tolerance",
+  "profileNoiseMin": "Quiet",
+  "profileNoiseMax": "Loud OK",
+  "profileCleanliness": "Cleanliness",
+  "profileCleanMin": "Relaxed",
+  "profileCleanMax": "Very tidy",
+  "profileLabelValue": "{label}: {value}",
+  "@profileLabelValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSectionPreferences": "Preferences",
+  "profileSmoker": "I smoke",
+  "profileSmokerSubtitle": "Includes tobacco and vaping",
+  "profileAcceptsSmokers": "OK to live with a smoker",
+  "profileAcceptsSmokersSubtitle": "Open to flatmates who smoke",
+  "profileLookingForRoom": "Show me as looking for a room",
+  "profileLookingForRoomSubtitle": "Visible to other people searching",
+  "profileSavePreferences": "Save preferences",
+  "profileDiscardChanges": "Discard changes",
+  "profileDeleteAccountTitle": "Delete account?",
+  "profileDeleteAccountMessage": "This permanently deletes your account and all your data. This cannot be undone.",
+  "profileDelete": "Delete",
+  "profileDeleteAccountError": "Could not delete your account. Please try again.",
+  "profileNotifications": "Notifications",
+  "profilePushEnabled": "Enable push notifications",
+  "profilePushEnabledSubtitle": "Alerts for requests and messages",
+  "profileNotifyRequests": "Housing request updates",
+  "profileNotifyRequestsSubtitle": "Acceptances, declines, new requests",
+  "profileNotifyMessages": "New messages",
+  "profileNotifyMessagesSubtitle": "Direct chat notifications",
+  "profilePrivacyTitle": "Privacy first",
+  "profilePrivacyMessage": "Your contact details stay private until you accept a connection.",
+  "profileDangerZone": "Danger zone",
+  "profileDeleteAccount": "Delete account",
+  "profileDeleteAccountWarning": "Removing your account will erase all your data. This action is permanent.",
+  "profileDeleting": "Deleting…",
+  "profileDeleteMyAccount": "Delete my account",
+  "matchCompatibilityTitle": "Compatibility",
+  "matchUnavailableTitle": "This profile isn't available",
+  "matchUnavailableMessage": "Only people looking for a room, or who share a housing request with you, can be viewed.",
+  "matchGoBack": "Go back",
+  "matchMemberFallback": "ColoHouse member",
+  "matchWhyThisScore": "Why this score",
+  "matchScoreBreakdown": "Score breakdown",
+  "matchBreakdownHint": "Points per criterion, 100 in total. A missing preference counts as half.",
+  "matchAboutName": "About {name}",
+  "@matchAboutName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "matchAboutThem": "About them",
+  "matchReasonSmoking": "Your smoking habits don't match",
+  "matchReasonBudget": "Your budgets are more than 30 % apart",
+  "matchReasonMoveInDate": "Your move-in dates are more than 60 days apart",
+  "matchReasonNotLooking": "They aren't looking for a room right now",
+  "matchReasonDefault": "Some of your must-haves don't match",
+  "matchNotCompatible": "Not a compatible roommate",
+  "matchLoadError": "Couldn't load roommates",
+  "matchEmptyTitle": "No compatible roommates yet",
+  "matchEmptyMessage": "Fill in your lifestyle preferences and turn on 'Looking for a room' so others can find you too.",
+  "matchSetPreferences": "Set my preferences",
+  "matchListHeader": "{count, plural, =1{1 compatible roommate · best first} other{{count} compatible roommates · best first}}",
+  "@matchListHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "matchPreferences": "Preferences",
+  "matchNoMatchesYet": "No matches yet",
+  "matchNoMatchesSubtitle": "Fill in your lifestyle preferences to meet compatible roommates.",
+  "matchSetUp": "Set up",
+  "matchGreat": "Great match",
+  "matchGood": "Good match",
+  "matchLow": "Low match",
+  "matchScoreSemantics": "Compatibility {score} out of 100",
+  "@matchScoreSemantics": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "matchCaption": "match",
+  "matchCriterionBudget": "Budget",
+  "matchCriterionSleepSchedule": "Sleep schedule",
+  "matchCriterionCleanliness": "Cleanliness",
+  "matchCriterionNoiseTolerance": "Noise tolerance",
+  "matchCriterionSmoking": "Smoking",
+  "matchCriterionDistance": "Distance",
+  "matchPoints": "{points} / {max} pts",
+  "@matchPoints": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "matchNotFilledYet": "Not filled in yet (counted as half)",
+  "matchDistanceUnknown": "Distance: Unknown",
+  "matchSameCity": "Same city",
+  "matchDistanceBetweenCities": "Distance between your cities: {km} km",
+  "@matchDistanceBetweenCities": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "matchYouThem": "You: {you} · Them: {them}",
+  "@matchYouThem": {
+    "placeholders": {
+      "you": {
+        "type": "String"
+      },
+      "them": {
+        "type": "String"
+      }
+    }
+  },
+  "matchNotSet": "Not set",
+  "matchBudgetPerMonth": "{amount} / month",
+  "@matchBudgetPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "matchSleepEarly": "Early bird",
+  "matchSleepNormal": "Normal",
+  "matchSleepLate": "Night owl",
+  "matchSmoker": "Smoker",
+  "matchNonSmoker": "Non-smoker",
+  "chatTitle": "Chat",
+  "chatTabMessages": "Messages",
+  "chatTabRequests": "Requests",
+  "chatTabSent": "Sent",
+  "chatMember": "ColoHouse member",
+  "chatToday": "Today",
+  "chatYesterday": "Yesterday",
+  "chatTimeNow": "now",
+  "chatTimeMinutes": "{count} min",
+  "@chatTimeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimeHours": "{count} h",
+  "@chatTimeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatStatusPending": "Pending",
+  "chatStatusAccepted": "Accepted",
+  "chatStatusDeclined": "Declined",
+  "chatStatusCancelled": "Cancelled",
+  "chatStatusCompleted": "Completed",
+  "chatMessageCopied": "Message copied",
+  "chatSending": "Sending",
+  "chatRead": "Read",
+  "chatComposerHint": "Write a message...",
+  "chatSend": "Send",
+  "chatOpenError": "Could not open this chat. Try again.",
+  "chatUnavailable": "This chat is no longer available",
+  "chatBackToChats": "Back to my chats",
+  "chatLoginAgainTitle": "Log in again to chat",
+  "chatLoginAgainMessage": "The chat needs a login with your email or Google account. Log out, then log in again with email or Google.",
+  "chatLogOut": "Log out",
+  "chatNoAccess": "You don't have access to this chat. Log out and log in again, then retry.",
+  "chatMessagesLoadError": "Could not load the messages. Check your connection and try again.",
+  "chatMessageTooLong": "Your message is too long ({max} characters max).",
+  "@chatMessageTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSendDenied": "You can't send messages in this chat. Log out and log in again.",
+  "chatSendFailed": "Message not sent. Check your connection and try again.",
+  "chatSayHello": "Say hello 👋",
+  "chatStartConversation": "Start the conversation about \"{title}\".",
+  "@chatStartConversation": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatStartConversationWith": "Start the conversation with {name} about \"{title}\".",
+  "@chatStartConversationWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatListLoadError": "Could not load your chats.",
+  "chatNoConversations": "No conversations yet",
+  "chatNoConversationsMessage": "When a host accepts a request, your chat opens here.",
+  "chatYouPrefix": "You: {message}",
+  "@chatYouPrefix": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestsLoadError": "Could not load your requests.",
+  "chatRequestsEmptyTitle": "No requests yet",
+  "chatRequestsEmptyMessage": "When someone asks for one of your rooms, the request shows up here.",
+  "chatIncomingRequest": "INCOMING REQUEST",
+  "chatActionRequired": "Action Required",
+  "chatRequestFor": "Request for {title}",
+  "@chatRequestFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestFrom": "From: {name}",
+  "@chatRequestFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReviewRequest": "Review Request",
+  "chatReceivedRequests": "RECEIVED REQUESTS",
+  "chatWants": "Wants: {title}",
+  "@chatWants": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDecline": "Decline",
+  "chatAccept": "Accept",
+  "chatContactUnlocked": "Contact Unlocked",
+  "chatPhone": "Phone: {phone}",
+  "@chatPhone": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAddress": "Address: {address}",
+  "@chatAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNotAvailable": "N/A",
+  "chatCompatibility": "Compatibility",
+  "chatOpenChat": "Open chat",
+  "chatRequestFromTitle": "Request from {name}",
+  "@chatRequestFromTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNoMessage": "No message.",
+  "chatRequestAccepted": "Request accepted. You can now chat with {name}.",
+  "@chatRequestAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestDeclined": "Request declined.",
+  "chatAcceptSuccess": "Request accepted.",
+  "chatErrorDetails": "Error: {error}",
+  "@chatErrorDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCancelRequestTitle": "Cancel Request?",
+  "chatCancelRequestMessage": "Are you sure you want to withdraw this request?",
+  "chatNo": "No",
+  "chatYesCancel": "Yes, Cancel",
+  "chatRequestCancelled": "Request cancelled",
+  "chatSentLoadError": "Could not load your sent requests.",
+  "chatSentEmptyTitle": "No sent requests",
+  "chatSentEmptyMessage": "When you request a room, it will appear here.",
+  "chatRequestTo": "To: {name}",
+  "@chatRequestTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestAcceptedBadge": "Request Accepted!",
+  "chatCancelRequest": "Cancel Request",
+  "notifTitle": "Notifications",
+  "notifMarkAllRead": "Mark all as read",
+  "notifAllMarkedRead": "All notifications marked as read",
+  "notifToday": "Today",
+  "notifEarlier": "Earlier",
+  "notifEmptyTitle": "No notifications yet",
+  "notifEmptyMessage": "New housing requests, answers to your requests and new messages will show up here.",
+  "notifLoadError": "Couldn't load your notifications",
+  "notifJustNow": "just now",
+  "notifMinutesAgo": "{count, plural, =1{1 min ago} other{{count} min ago}}",
+  "@notifMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifHoursAgo": "{count, plural, =1{1 h ago} other{{count} h ago}}",
+  "@notifHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifYesterday": "yesterday",
+  "notifBellUnread": "{count, plural, =1{Notifications (1 unread)} other{Notifications ({count} unread)}}",
+  "@notifBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingAddPhotos": "Add photos",
+  "listingPhotosAdded": "Photos added"
+}

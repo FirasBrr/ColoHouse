@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errors/auth_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/conversation.dart';
 import '../providers/chat_providers.dart';
@@ -16,6 +17,7 @@ class ConversationsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final conversationsAsync = ref.watch(conversationsProvider);
     final myId = ref.watch(authProvider.select((state) => state.user?.id));
     Future<void> refresh() => ref.refresh(conversationsProvider.future).then<void>((_) {}, onError: (_) {});
@@ -23,17 +25,18 @@ class ConversationsList extends ConsumerWidget {
     return conversationsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ChatErrorState(
-        message: e is AuthException ? e.message : 'Could not load your chats.',
+        message: e is AuthException ? e.message : l10n.chatListLoadError,
         onRetry: () => ref.invalidate(conversationsProvider),
       ),
       data: (conversations) {
         if (conversations.isEmpty) {
           return RefreshableFill(
             onRefresh: refresh,
-            child: const ChatEmptyState(
+            child: ChatEmptyState(
               icon: Icons.forum_outlined,
-              title: 'No conversations yet',
-              message: 'When a host accepts a request, your chat opens here.',
+              lottie: 'empty_chat',
+              title: l10n.chatNoConversations,
+              message: l10n.chatNoConversationsMessage,
             ),
           );
         }
@@ -65,10 +68,11 @@ class _ConversationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final c = conversation;
     final hasMessage = c.lastMessage.isNotEmpty;
     final fromMe = myId != null && c.lastSenderId == myId;
-    final preview = hasMessage ? (fromMe ? 'You: ${c.lastMessage}' : c.lastMessage) : 'Say hello 👋';
+    final preview = hasMessage ? (fromMe ? l10n.chatYouPrefix(c.lastMessage) : c.lastMessage) : l10n.chatSayHello;
 
     return Container(
       decoration: BoxDecoration(
@@ -102,7 +106,7 @@ class _ConversationTile extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              chatName(c.otherUser),
+                              chatName(l10n, c.otherUser),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: colors.onSurface),

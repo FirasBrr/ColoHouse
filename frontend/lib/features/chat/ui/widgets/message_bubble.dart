@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/conversation.dart';
 import '../chat_format.dart';
 
-/// One message: mine on the right (primary), theirs on the left. Long press copies the text.
+/// One message: mine at the end side (primary), theirs at the start side. Long press copies the text.
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool isMine;
@@ -15,12 +16,13 @@ class MessageBubble extends StatelessWidget {
 
   void _copy(BuildContext context) {
     Clipboard.setData(ClipboardData(text: message.text));
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message copied')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).chatMessageCopied)));
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     // sent_at is null until Firestore sets the server time
     final pending = message.sentAt == null;
     const corner = Radius.circular(18);
@@ -31,7 +33,7 @@ class MessageBubble extends StatelessWidget {
       opacity: pending ? 0.6 : 1,
       duration: const Duration(milliseconds: 250),
       child: Align(
-        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: isMine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
           child: Column(
@@ -44,11 +46,11 @@ class MessageBubble extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isMine ? colors.primary : colors.surfaceLow,
                     border: isMine ? null : Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.only(
-                      topLeft: corner,
-                      topRight: corner,
-                      bottomLeft: isMine ? corner : tail,
-                      bottomRight: isMine ? tail : corner,
+                    borderRadius: BorderRadiusDirectional.only(
+                      topStart: corner,
+                      topEnd: corner,
+                      bottomStart: isMine ? corner : tail,
+                      bottomEnd: isMine ? tail : corner,
                     ),
                   ),
                   child: Text(
@@ -70,14 +72,14 @@ class MessageBubble extends StatelessWidget {
                     if (pending) ...[
                       Icon(Icons.schedule, size: 12, color: colors.outline),
                       const SizedBox(width: 4),
-                      Text('Sending', style: metaStyle),
+                      Text(l10n.chatSending, style: metaStyle),
                     ] else
                       Text(messageTime(context, message.sentAt!), style: metaStyle),
                     if (showRead && !pending) ...[
                       const SizedBox(width: 4),
                       Icon(Icons.done_all, size: 14, color: colors.primary),
                       const SizedBox(width: 2),
-                      Text('Read', style: metaStyle.copyWith(color: colors.primary)),
+                      Text(l10n.chatRead, style: metaStyle.copyWith(color: colors.primary)),
                     ],
                   ],
                 ),

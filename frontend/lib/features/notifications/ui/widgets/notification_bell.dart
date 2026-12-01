@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/notifications_providers.dart';
 
 /// Bell of the home app bar: red badge with the unread count, opens the history.
@@ -28,9 +29,10 @@ class _NotificationBellState extends ConsumerState<NotificationBell> {
     final count = ref.watch(unreadCountProvider).maybeWhen(data: (c) => c, orElse: () => 0);
     if (count > 0) _lastCount = count;
     final label = _lastCount > 9 ? '9+' : '$_lastCount';
+    final l10n = AppLocalizations.of(context);
 
     return IconButton(
-      tooltip: count > 0 ? 'Notifications ($count unread)' : 'Notifications',
+      tooltip: count > 0 ? l10n.notifBellUnread(count) : l10n.notifTitle,
       onPressed: _open,
       icon: Stack(
         clipBehavior: Clip.none,

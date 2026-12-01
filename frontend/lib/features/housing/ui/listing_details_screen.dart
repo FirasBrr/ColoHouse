@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../../core/ads/interstitial_service.dart';
 import '../../../../core/errors/auth_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/listing.dart';
+import '../../../l10n/app_localizations.dart';
 
 class ListingDetailsScreen extends ConsumerStatefulWidget {
   final int listingId;
@@ -20,27 +22,37 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
   bool _sendingRequest = false;
   bool _isFavorite = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Opening a listing is a natural break: every 3rd one shows a full-screen test ad
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(interstitialProvider).onNaturalBreak();
+    });
+  }
+
   Future<void> _sendRequest(HousingListing listing) async {
+    final l10n = AppLocalizations.of(context);
     final TextEditingController msgController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Send Application'),
+        title: Text(l10n.listingSendApplicationTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Send a message to ${listing.ownerName} to ask for this room.'),
+            Text(l10n.listingSendApplicationMessage(listing.ownerName)),
             const SizedBox(height: 12),
             TextField(
               controller: msgController,
               maxLines: 3,
-              decoration: const InputDecoration(hintText: 'Hi, I am interested...', border: OutlineInputBorder()),
+              decoration: InputDecoration(hintText: l10n.listingApplicationHint, border: const OutlineInputBorder()),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Apply Now')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.listingApplyNow)),
         ],
       ),
     );
@@ -53,7 +65,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
       // Refetch so my_request becomes the new pending request
       ref.invalidate(listingDetailsProvider(listing.id));
       ref.invalidate(sentRequestsProvider);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Application sent successfully!')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.listingApplicationSent)));
     } on AuthException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), backgroundColor: context.colors.error));
     } finally {
@@ -62,17 +74,18 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
   }
 
   Future<void> _deleteListing(HousingListing listing) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Listing?'),
-        content: const Text('This will hide the listing from the search. You cannot undo this.'),
+        title: Text(l10n.listingDeleteTitle),
+        content: Text(l10n.listingDeleteMessage),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.colors.error),
-            onPressed: () => Navigator.pop(ctx, true), 
-            child: const Text('Delete')
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.listingDelete)
           ),
         ],
       ),
@@ -84,7 +97,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
       ref.invalidate(listingsProvider('')); 
       ref.invalidate(myListingsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listing deleted')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.listingDeleted)));
         context.pop(); 
       }
     } on AuthException catch (e) {
@@ -96,12 +109,13 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
   Widget build(BuildContext context) {
     final listingAsync = ref.watch(listingDetailsProvider(widget.listingId));
     final currentUser = ref.watch(authProvider).user;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: context.colors.surface,
       body: listingAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(e is AuthException ? e.message : l10n.commonError)),
         data: (listing) {
           String coverUrl = listing.photos.isNotEmpty
               ? listing.photos.first.image
@@ -174,8 +188,8 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                               }
                             },
                             itemBuilder: (context) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Edit / Pause Listing')),
-                              PopupMenuItem(value: 'delete', child: Text('Delete Listing', style: TextStyle(color: context.colors.error))),
+                              PopupMenuItem(value: 'edit', child: Text(l10n.listingEditPauseMenu)),
+                              PopupMenuItem(value: 'delete', child: Text(l10n.listingDeleteMenu, style: TextStyle(color: context.colors.error))),
                             ],
                           ),
                         ),
@@ -201,8 +215,8 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                             ),
                           ),
                           if (listing.photos.isNotEmpty)
-                            Positioned(
-                              bottom: 16, right: 16,
+                            PositionedDirectional(
+                              bottom: 16, end: 16,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(99)),
@@ -210,7 +224,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                   children: [
                                     const Icon(Icons.photo_camera, size: 14, color: Colors.white),
                                     const SizedBox(width: 4),
-                                    Text('${listing.photos.length} photos', style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                    Text(l10n.listingPhotoCount(listing.photos.length), style: const TextStyle(fontSize: 11, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -242,7 +256,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(color: context.colors.secondaryContainer, borderRadius: BorderRadius.circular(99)),
-                                    child: Text('VERIFIED HOST', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.colors.primaryDark)),
+                                    child: Text(l10n.listingVerifiedHost, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.colors.primaryDark)),
                                   ),
                                   const SizedBox(height: 12),
                                 ],
@@ -270,19 +284,19 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                             text: TextSpan(
                                               children: [
                                                 TextSpan(text: '${listing.rent} TND', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.colors.primary)),
-                                                TextSpan(text: ' / month', style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
+                                                TextSpan(text: ' ${l10n.listingPerMonth}', style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
                                               ],
                                             ),
                                           ),
                                           const SizedBox(height: 4),
-                                          Text('Utilities included', style: TextStyle(fontSize: 12, color: context.colors.primary, fontWeight: FontWeight.w500)),
+                                          Text(l10n.listingUtilitiesIncluded, style: TextStyle(fontSize: 12, color: context.colors.primary, fontWeight: FontWeight.w500)),
                                         ],
                                       ),
                                       if (listing.deposit > 0)
                                         Column(
                                           crossAxisAlignment: CrossAxisAlignment.end,
                                           children: [
-                                            Text('Refundable Deposit', style: TextStyle(fontSize: 11, color: context.colors.outline)),
+                                            Text(l10n.listingRefundableDeposit, style: TextStyle(fontSize: 11, color: context.colors.outline)),
                                             Text('${listing.deposit} TND', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                                           ],
                                         ),
@@ -295,10 +309,10 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _buildSpecBadge(Icons.bedroom_parent, listing.roomType),
-                                    _buildSpecBadge(Icons.calendar_today, 'Available ${listing.availableFrom}'),
+                                    _buildSpecBadge(Icons.bedroom_parent, _roomTypeLabel(listing.roomType)),
+                                    _buildSpecBadge(Icons.calendar_today, l10n.listingAvailableFrom(listing.availableFrom)),
                                     if (listing.distanceKm != null)
-                                      _buildSpecBadge(Icons.explore, '${listing.distanceKm!.toStringAsFixed(1)} km away'),
+                                      _buildSpecBadge(Icons.explore, l10n.listingDistanceAway(listing.distanceKm!.toStringAsFixed(1))),
                                   ],
                                 ),
                               ],
@@ -317,7 +331,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('About this place', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                                Text(l10n.listingAboutPlace, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 8),
                                 Text(listing.description, style: TextStyle(fontSize: 14, height: 1.5, color: context.colors.onSurfaceVariant)),
                               ],
@@ -337,7 +351,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Photo Gallery', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                                  Text(l10n.listingPhotoGallery, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 12),
                                   SizedBox(
                                     height: 120,
@@ -380,7 +394,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('House Rules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                                  Text(l10n.listingHouseRules, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 8),
                                   Text(listing.rules, style: TextStyle(fontSize: 14, color: context.colors.onSurfaceVariant)),
                                 ],
@@ -400,7 +414,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Neighborhood', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                                Text(l10n.listingNeighborhood, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 12),
                                 Container(
                                   height: 160,
@@ -449,7 +463,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                     children: [
                                       Row(
                                         children: [
-                                          Text('Host: ${listing.ownerName}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                          Text(l10n.listingHostName(listing.ownerName), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                                           if (listing.isVerifiedOwner) ...[
                                             const SizedBox(width: 4),
                                             Icon(Icons.verified, size: 14, color: context.colors.primary),
@@ -509,11 +523,11 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                     text: TextSpan(
                                       children: [
                                         TextSpan(text: '${listing.rent} TND', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.colors.primary)),
-                                        TextSpan(text: ' / mo', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
+                                        TextSpan(text: ' ${l10n.listingPerMonthShort}', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
                                       ],
                                     ),
                                   ),
-                                  Text('Available ${listing.availableFrom}', style: TextStyle(fontSize: 11, color: context.colors.primary, fontWeight: FontWeight.w600)),
+                                  Text(l10n.listingAvailableFrom(listing.availableFrom), style: TextStyle(fontSize: 11, color: context.colors.primary, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                               const SizedBox(width: 16),
@@ -524,8 +538,8 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                                     : Icon(previousRequestNote != null ? Icons.refresh : Icons.send, size: 18),
                                   label: Text(isSending
-                                    ? 'Sending...'
-                                    : previousRequestNote != null ? 'Apply Again' : 'Apply Now'),
+                                    ? l10n.listingSending
+                                    : previousRequestNote != null ? l10n.listingApplyAgain : l10n.listingApplyNow),
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size.fromHeight(52),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
@@ -550,7 +564,7 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                       child: FilledButton.icon(
                         onPressed: null, 
                         icon: const Icon(Icons.check_circle_outline),
-                        label: Text('Request ${listing.myRequest!.status.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(_requestStatusLabel(listing.myRequest!.status), style: const TextStyle(fontWeight: FontWeight.bold)),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(52), 
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
@@ -569,13 +583,44 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
   }
 
   String _previousRequestNote(String status) {
+    final l10n = AppLocalizations.of(context);
     switch (status) {
       case 'declined':
-        return 'Your previous request was declined by the host.';
+        return l10n.listingPreviousRequestDeclined;
       case 'cancelled':
-        return 'You cancelled your previous request.';
+        return l10n.listingPreviousRequestCancelled;
       default:
-        return 'Your previous request was $status.';
+        return l10n.listingPreviousRequestStatus(status);
+    }
+  }
+
+  String _requestStatusLabel(String status) {
+    final l10n = AppLocalizations.of(context);
+    switch (status) {
+      case 'pending':
+        return l10n.listingRequestPending;
+      case 'accepted':
+        return l10n.listingRequestAccepted;
+      case 'declined':
+        return l10n.listingRequestDeclined;
+      case 'cancelled':
+        return l10n.listingRequestCancelled;
+      default:
+        return l10n.listingRequestStatus(status.toUpperCase());
+    }
+  }
+
+  String _roomTypeLabel(String roomType) {
+    final l10n = AppLocalizations.of(context);
+    switch (roomType) {
+      case 'private':
+        return l10n.listingRoomPrivate;
+      case 'shared':
+        return l10n.listingRoomShared;
+      case 'studio':
+        return l10n.listingRoomStudio;
+      default:
+        return roomType;
     }
   }
 

@@ -1,6 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/listing.dart';
+
+// Label of the API room type, the raw value if it is unknown
+String _roomTypeLabel(AppLocalizations l10n, String type) => switch (type) {
+      'private' => l10n.homeRoomPrivate,
+      'shared' => l10n.homeRoomShared,
+      'studio' => l10n.homeRoomStudio,
+      _ => type,
+    };
+
+// The API date (yyyy-MM-dd) in the app language, as is if it can't be parsed
+String _formatDate(BuildContext context, String value) {
+  final date = DateTime.tryParse(value);
+  if (date == null) return value;
+  return DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(date);
+}
 
 class ListingCard extends StatefulWidget {
   final HousingListing listing;
@@ -17,6 +34,7 @@ class _ListingCardState extends State<ListingCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final listing = widget.listing;
     String imageUrl = listing.photos.isNotEmpty
         ? listing.photos.first.image
@@ -56,31 +74,10 @@ class _ListingCardState extends State<ListingCard> {
                     ),
                   ),
                 ),
-                // Match Badge
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: context.colors.surfaceLowest.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(99),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4)],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.auto_awesome, size: 14, color: context.colors.primary),
-                        const SizedBox(width: 4),
-                        Text('95% Match', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.colors.primary)),
-                      ],
-                    ),
-                  ),
-                ),
                 // Favorite Button
-                Positioned(
+                PositionedDirectional(
                   top: 12,
-                  right: 12,
+                  end: 12,
                   child: GestureDetector(
                     onTap: () => setState(() => _isFavorite = !_isFavorite),
                     child: Container(
@@ -98,9 +95,9 @@ class _ListingCardState extends State<ListingCard> {
                   ),
                 ),
                 // Availability
-                Positioned(
+                PositionedDirectional(
                   bottom: 12,
-                  left: 12,
+                  start: 12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -108,7 +105,7 @@ class _ListingCardState extends State<ListingCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      'Available ${listing.availableFrom}',
+                      l10n.homeCardAvailable(_formatDate(context, listing.availableFrom)),
                       style: const TextStyle(fontSize: 10, color: Colors.white),
                     ),
                   ),
@@ -129,7 +126,7 @@ class _ListingCardState extends State<ListingCard> {
                       color: context.colors.surfaceLow,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text('Verified Host', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: context.colors.primary)),
+                    child: Text(l10n.homeCardVerifiedHost, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: context.colors.primary)),
                   ),
                   const SizedBox(height: 8),
                   
@@ -160,9 +157,9 @@ class _ListingCardState extends State<ListingCard> {
                   // Specs Row
                   Row(
                     children: [
-                      _SpecBadge(icon: Icons.bed, label: listing.roomType.toUpperCase()),
+                      Flexible(child: _SpecBadge(icon: Icons.bed, label: _roomTypeLabel(l10n, listing.roomType))),
                       const SizedBox(width: 8),
-                      const _SpecBadge(icon: Icons.bathtub, label: 'Shared Bath'),
+                      Flexible(child: _SpecBadge(icon: Icons.bathtub, label: l10n.homeCardSharedBath)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -180,11 +177,11 @@ class _ListingCardState extends State<ListingCard> {
                             text: TextSpan(
                               children: [
                                 TextSpan(text: '${listing.rent} TND', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.colors.primary)),
-                                TextSpan(text: ' / month', style: TextStyle(fontSize: 13, color: context.colors.outline)),
+                                TextSpan(text: ' ${l10n.homePerMonth}', style: TextStyle(fontSize: 13, color: context.colors.outline)),
                               ],
                             ),
                           ),
-                          Text('All utilities included', style: TextStyle(fontSize: 12, color: context.colors.secondary)),
+                          Text(l10n.homeCardUtilitiesIncluded, style: TextStyle(fontSize: 12, color: context.colors.secondary)),
                         ],
                       ),
                       Container(
@@ -193,11 +190,11 @@ class _ListingCardState extends State<ListingCard> {
                           color: context.colors.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Text('Explore', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                            SizedBox(width: 4),
-                            Icon(Icons.chevron_right, size: 16, color: Colors.white),
+                            Text(l10n.homeCardExplore, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 16, color: Colors.white),
                           ],
                         ),
                       ),
@@ -231,7 +228,14 @@ class _SpecBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: context.colors.onSurfaceVariant),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant)),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

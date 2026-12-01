@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/errors/auth_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../auth/providers/auth_provider.dart';
 import '../chat/providers/chat_providers.dart';
+import '../chat/ui/chat_format.dart';
 import '../chat/ui/conversations_list.dart';
 import '../chat/ui/widgets/chat_states.dart';
 import '../housing/models/housing_request.dart';
 import 'sent_requests_tab.dart';
 import 'widgets/home_app_bar.dart';
+import '../../core/l10n/text_spacing.dart';
 
 class ChatTab extends ConsumerStatefulWidget {
   // 'messages' | 'requests' | 'sent' (from /chat?tab=..., e.g. a notification tap)
@@ -63,6 +66,7 @@ class _ChatTabState extends ConsumerState<ChatTab> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).user;
     final pendingCount = ref.watch(receivedRequestsProvider).valueOrNull?.where((r) => r.status == 'pending').length ?? 0;
 
@@ -78,12 +82,12 @@ class _ChatTabState extends ConsumerState<ChatTab> with SingleTickerProviderStat
             unselectedLabelColor: context.colors.outline,
             labelStyle: const TextStyle(fontWeight: FontWeight.w700),
             tabs: [
-              const Tab(text: 'Messages'),
+              Tab(text: l10n.chatTabMessages),
               Tab(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Requests'),
+                    Text(l10n.chatTabRequests),
                     // Pending requests waiting for my answer
                     if (pendingCount > 0) ...[
                       const SizedBox(width: 6),
@@ -99,7 +103,7 @@ class _ChatTabState extends ConsumerState<ChatTab> with SingleTickerProviderStat
                   ],
                 ),
               ),
-              const Tab(text: 'Sent'),
+              Tab(text: l10n.chatTabSent),
             ],
           ),
           Expanded(
@@ -126,23 +130,24 @@ class _InboxDashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final requestsAsync = ref.watch(receivedRequestsProvider);
     Future<void> refresh() => ref.refresh(receivedRequestsProvider.future).then<void>((_) {}, onError: (_) {});
 
     return requestsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ChatErrorState(
-        message: e is AuthException ? e.message : 'Could not load your requests.',
+        message: e is AuthException ? e.message : l10n.chatRequestsLoadError,
         onRetry: () => ref.invalidate(receivedRequestsProvider),
       ),
       data: (requests) {
         if (requests.isEmpty) {
           return RefreshableFill(
             onRefresh: refresh,
-            child: const ChatEmptyState(
+            child: ChatEmptyState(
               icon: Icons.inbox_outlined,
-              title: 'No requests yet',
-              message: 'When someone asks for one of your rooms, the request shows up here.',
+              title: l10n.chatRequestsEmptyTitle,
+              message: l10n.chatRequestsEmptyMessage,
             ),
           );
         }
@@ -168,6 +173,7 @@ class _InboxDashboard extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context, WidgetRef ref, HousingRequest? pendingReq) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -192,25 +198,25 @@ class _InboxDashboard extends ConsumerWidget {
                           decoration: BoxDecoration(color: context.colors.tertiary, shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 8),
-                        Text('INCOMING REQUEST', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.colors.tertiary, letterSpacing: 1)),
+                        Text(l10n.chatIncomingRequest, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.colors.tertiary, letterSpacing: letterSpacingFor(context, 1))),
                       ],
                     ),
-                    Text('Action Required', style: TextStyle(fontSize: 11, color: context.colors.outline)),
+                    Text(l10n.chatActionRequired, style: TextStyle(fontSize: 11, color: context.colors.outline)),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text('Request for ${pendingReq.listing.title}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(l10n.chatRequestFor(pendingReq.listing.title), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     Icon(Icons.person, size: 14, color: context.colors.primary),
                     const SizedBox(width: 4),
-                    Text('From: ${pendingReq.senderName}', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                    Text(l10n.chatRequestFrom(pendingReq.senderName), style: TextStyle(fontSize: 12, color: context.colors.outline)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
                     onPressed: () => _showActionDialog(context, ref, pendingReq),
                     style: TextButton.styleFrom(
@@ -219,12 +225,12 @@ class _InboxDashboard extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Review Request', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                        SizedBox(width: 4),
-                        Icon(Icons.arrow_forward, size: 14),
+                        Text(l10n.chatReviewRequest, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_forward, size: 14),
                       ],
                     ),
                   ),
@@ -235,13 +241,14 @@ class _InboxDashboard extends ConsumerWidget {
           const SizedBox(height: 24),
         ],
 
-        Text('RECEIVED REQUESTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1, color: context.colors.outline)),
+        Text(l10n.chatReceivedRequests, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: letterSpacingFor(context, 1), color: context.colors.outline)),
         const SizedBox(height: 12),
       ],
     );
   }
 
   Widget _buildThreadCard(BuildContext context, WidgetRef ref, HousingRequest req) {
+    final l10n = AppLocalizations.of(context);
     bool isPending = req.status == 'pending';
     bool isAccepted = req.status == 'accepted';
     final conversationId = req.conversationId;
@@ -294,7 +301,7 @@ class _InboxDashboard extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          req.status.toUpperCase(),
+                          requestStatusLabel(l10n, req.status).toUpperCase(),
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
@@ -305,7 +312,7 @@ class _InboxDashboard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('Wants: ${req.listing.title}', style: TextStyle(fontSize: 12, color: context.colors.secondary, fontWeight: FontWeight.w600)),
+                  Text(l10n.chatWants(req.listing.title), style: TextStyle(fontSize: 12, color: context.colors.secondary, fontWeight: FontWeight.w600)),
                   if (req.message.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -332,7 +339,7 @@ class _InboxDashboard extends ConsumerWidget {
                               minimumSize: const Size(0, 36),
                               padding: EdgeInsets.zero,
                             ),
-                            child: const Text('Decline', style: TextStyle(fontSize: 12)),
+                            child: Text(l10n.chatDecline, style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -343,7 +350,7 @@ class _InboxDashboard extends ConsumerWidget {
                               minimumSize: const Size(0, 36),
                               padding: EdgeInsets.zero,
                             ),
-                            child: const Text('Accept', style: TextStyle(fontSize: 12)),
+                            child: Text(l10n.chatAccept, style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                       ],
@@ -363,11 +370,11 @@ class _InboxDashboard extends ConsumerWidget {
                             children: [
                               Icon(Icons.lock_open, size: 14, color: context.colors.primary),
                               const SizedBox(width: 6),
-                              Text('Contact Unlocked', style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary, fontSize: 12)),
+                              Text(l10n.chatContactUnlocked, style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary, fontSize: 12)),
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text('Phone: ${req.contact!['sender_phone'] ?? 'N/A'}', style: const TextStyle(fontSize: 12)),
+                          Text(l10n.chatPhone(req.contact!['sender_phone']?.toString() ?? l10n.chatNotAvailable), style: const TextStyle(fontSize: 12)),
                         ],
                       ),
                     ),
@@ -388,7 +395,7 @@ class _InboxDashboard extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                               ),
                               icon: const Icon(Icons.people_alt_outlined, size: 16),
-                              label: const Text('Compatibility', style: TextStyle(fontSize: 12)),
+                              label: Text(l10n.chatCompatibility, style: const TextStyle(fontSize: 12)),
                             ),
                           ),
                         if (senderId != null && conversationId != null) const SizedBox(width: 8),
@@ -401,7 +408,7 @@ class _InboxDashboard extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                               ),
                               icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                              label: const Text('Open chat', style: TextStyle(fontSize: 12)),
+                              label: Text(l10n.chatOpenChat, style: const TextStyle(fontSize: 12)),
                             ),
                           ),
                       ],
@@ -418,27 +425,28 @@ class _InboxDashboard extends ConsumerWidget {
 
   void _showActionDialog(BuildContext context, WidgetRef ref, HousingRequest req) {
     if (req.status != 'pending') return; // Only pending requests can be answered
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Request from ${req.senderName}'),
-        content: Text(req.message.isEmpty ? 'No message.' : '"${req.message}"'),
+        title: Text(l10n.chatRequestFromTitle(req.senderName)),
+        content: Text(req.message.isEmpty ? l10n.chatNoMessage : '"${req.message}"'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonClose)),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: ctx.colors.error),
             onPressed: () {
               Navigator.pop(ctx);
               _handleAction(context, ref, req, 'decline');
             },
-            child: const Text('Decline'),
+            child: Text(l10n.chatDecline),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               _handleAction(context, ref, req, 'accept');
             },
-            child: const Text('Accept'),
+            child: Text(l10n.chatAccept),
           ),
         ],
       ),
@@ -459,12 +467,13 @@ class _InboxDashboard extends ConsumerWidget {
       // Accepting opens the chat
       if (action == 'accept') container.invalidate(conversationsProvider);
       if (context.mounted) {
-        final text = action == 'accept' ? 'Request accepted. You can now chat with ${req.senderName}.' : 'Request declined.';
+        final l10n = AppLocalizations.of(context);
+        final text = action == 'accept' ? l10n.chatRequestAccepted(req.senderName) : l10n.chatRequestDeclined;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
       }
     } catch (e) {
       if (context.mounted) {
-        final text = e is AuthException ? e.message : 'Something went wrong. Try again.';
+        final text = e is AuthException ? e.message : AppLocalizations.of(context).commonError;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), backgroundColor: context.colors.error));
       }
     } finally {

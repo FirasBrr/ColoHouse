@@ -1,35 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
 class QuickActionsRow extends StatelessWidget {
   const QuickActionsRow({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       children: [
         QuickAction(
             icon: Icons.home_outlined,
-            label: 'Browse',
+            label: l10n.homeActionBrowse,
             onTap: () => context.go('/search'), // Navigate to the search tab
           ),
         const SizedBox(width: 10),
         QuickAction(
           icon: Icons.group_outlined,
-          label: 'Roommates',
+          label: l10n.homeRoommates,
           onTap: () => context.push('/roommates'),
         ),
         const SizedBox(width: 10),
         QuickAction(
           icon: Icons.add_circle_outline,
-          label: 'Post',
+          label: l10n.homeActionPost,
           onTap: () => context.go('/post'),
         ),
         const SizedBox(width: 10),
         QuickAction(
           icon: Icons.tune,
-          label: 'Preferences',
+          label: l10n.homeActionPreferences,
           onTap: () => context.push('/profile/preferences'),
         ),
       ],

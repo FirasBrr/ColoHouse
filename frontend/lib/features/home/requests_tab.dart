@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/errors/auth_exception.dart';
+import '../../l10n/app_localizations.dart';
 import '../auth/providers/auth_provider.dart';
+import '../chat/ui/chat_format.dart';
 import '../housing/models/housing_request.dart';
 
 class RequestsTab extends ConsumerWidget {
@@ -20,8 +22,9 @@ class RequestsTab extends ConsumerWidget {
       ref.invalidate(receivedRequestsProvider);
       
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Request $action successful!')),
+          SnackBar(content: Text(action == 'accept' ? l10n.chatAcceptSuccess : l10n.chatRequestDeclined)),
         );
       }
     } on AuthException catch (e) {
@@ -35,11 +38,12 @@ class RequestsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final requestsAsync = ref.watch(receivedRequestsProvider);
 
     return requestsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: Text(l10n.chatErrorDetails('$e'))),
       data: (requests) {
         if (requests.isEmpty) {
           return Center(
@@ -48,9 +52,9 @@ class RequestsTab extends ConsumerWidget {
               children: [
                 Icon(Icons.inbox_outlined, size: 64, color: context.colors.outline),
                 const SizedBox(height: 16),
-                const Text('No requests yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                Text(l10n.chatRequestsEmptyTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
-                Text('When someone asks for your room, it will appear here.', style: TextStyle(color: context.colors.outline)),
+                Text(l10n.chatRequestsEmptyMessage, style: TextStyle(color: context.colors.outline)),
               ],
             ),
           );
@@ -91,6 +95,7 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     bool isPending = request.status == 'pending';
     bool isAccepted = request.status == 'accepted';
 
@@ -121,7 +126,7 @@ class _RequestCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(request.senderName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                      Text('Wants: ${request.listing.title}', style: TextStyle(fontSize: 12, color: context.colors.outline)),
+                      Text(l10n.chatWants(request.listing.title), style: TextStyle(fontSize: 12, color: context.colors.outline)),
                     ],
                   ),
                 ),
@@ -133,7 +138,7 @@ class _RequestCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    request.status.toUpperCase(),
+                    requestStatusLabel(l10n, request.status).toUpperCase(),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -175,12 +180,12 @@ class _RequestCard extends StatelessWidget {
                       children: [
                         Icon(Icons.lock_open, size: 16, color: context.colors.primary),
                         const SizedBox(width: 8),
-                        Text('Contact Unlocked', style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary)),
+                        Text(l10n.chatContactUnlocked, style: TextStyle(fontWeight: FontWeight.bold, color: context.colors.primary)),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text('Phone: ${request.contact!['sender_phone'] ?? 'N/A'}'),
-                    Text('Address: ${request.contact!['address'] ?? 'N/A'}'),
+                    Text(l10n.chatPhone(request.contact!['sender_phone']?.toString() ?? l10n.chatNotAvailable)),
+                    Text(l10n.chatAddress(request.contact!['address']?.toString() ?? l10n.chatNotAvailable)),
                   ],
                 ),
               ),
@@ -196,14 +201,14 @@ class _RequestCard extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onDecline,
                       style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
-                      child: const Text('Decline'),
+                      child: Text(l10n.chatDecline),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
                       onPressed: onAccept,
-                      child: const Text('Accept'),
+                      child: Text(l10n.chatAccept),
                     ),
                   ),
                 ],

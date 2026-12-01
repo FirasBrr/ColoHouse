@@ -10,6 +10,8 @@ import 'widgets/auth_field.dart';
 import 'widgets/auth_validators.dart';
 import 'widgets/google_sign_in_button.dart';
 import 'widgets/or_divider.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/l10n/text_spacing.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -52,7 +54,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   /// 1 = weak (fails the rule), 2 = fair, 3 = strong
   int _strength(String pwd) {
-    if (AuthValidators.newPassword(pwd) != null) return 1;
+    if (!AuthValidators.meetsPasswordRule(pwd)) return 1;
     var extras = 0;
     if (RegExp(r'[A-Z]').hasMatch(pwd) && RegExp(r'[a-z]').hasMatch(pwd)) {
       extras++;
@@ -81,7 +83,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Something went wrong. Please try again.');
+        setState(() => _error = AppLocalizations.of(context).commonError);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -103,7 +105,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Google sign-in failed. Please try again.');
+        setState(() => _error = AppLocalizations.of(context).authErrorGoogleFailed);
       }
     } finally {
       if (mounted) setState(() => _googleLoading = false);
@@ -112,6 +114,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final strength = _strength(_password.text);
     final strengthColor = switch (strength) {
       1 => context.colors.error,
@@ -119,16 +122,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _ => context.colors.primary,
     };
     final strengthLabel = switch (strength) {
-      1 => 'Weak',
-      2 => 'Fair',
-      _ => 'Strong',
+      1 => l10n.authPasswordWeak,
+      2 => l10n.authPasswordFair,
+      _ => l10n.authPasswordStrong,
     };
 
     return Scaffold(
       backgroundColor: context.colors.surface,
       appBar: AppBar(
-        title: const Text('Create account',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        title: Text(l10n.authCreateAccount,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -141,7 +144,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 children: [
                   // Header pill
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
@@ -155,11 +158,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           Icon(Icons.home_work_outlined,
                               size: 13, color: context.colors.primaryDark),
                           const SizedBox(width: 6),
-                          Text('SHARED LIVING, SIMPLIFIED',
+                          Text(l10n.authRegisterTagline,
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
-                                letterSpacing: 0.5,
+                                letterSpacing: letterSpacingFor(context, 0.5),
                                 color: context.colors.primaryDark,
                               )),
                         ],
@@ -167,13 +170,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('Join Colohouse',
+                  Text(l10n.authRegisterHeading,
                       style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
                           color: context.colors.onSurface)),
                   const SizedBox(height: 4),
-                  Text('Find housing and roommates that fit you',
+                  Text(l10n.authRegisterSubtitle,
                       style:
                           TextStyle(color: context.colors.onSurfaceVariant)),
                   const SizedBox(height: 20),
@@ -187,26 +190,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Expanded(
                         child: AuthField(
                           controller: _firstName,
-                          label: 'First name',
+                          label: l10n.authFirstName,
                           enabled: !_busy,
                           textInputAction: TextInputAction.next,
                           textCapitalization: TextCapitalization.words,
                           autofillHints: const [AutofillHints.givenName],
                           validator: (v) =>
-                              AuthValidators.name(v, 'First name'),
+                              AuthValidators.name(l10n, v, l10n.authFirstName),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: AuthField(
                           controller: _lastName,
-                          label: 'Last name',
+                          label: l10n.authLastName,
                           enabled: !_busy,
                           textInputAction: TextInputAction.next,
                           textCapitalization: TextCapitalization.words,
                           autofillHints: const [AutofillHints.familyName],
                           validator: (v) =>
-                              AuthValidators.name(v, 'Last name'),
+                              AuthValidators.name(l10n, v, l10n.authLastName),
                         ),
                       ),
                     ],
@@ -215,27 +218,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   AuthField(
                     controller: _email,
-                    label: 'Email',
+                    label: l10n.authEmailLabel,
                     hint: 'you@example.com',
                     prefixIcon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     enabled: !_busy,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
-                    validator: AuthValidators.email,
+                    validator: (v) => AuthValidators.email(l10n, v),
                   ),
                   const SizedBox(height: 16),
 
                   AuthField(
                     controller: _password,
-                    label: 'Password',
-                    hint: '8+ characters, a letter and a digit',
+                    label: l10n.authPasswordLabel,
+                    hint: l10n.authPasswordHint,
                     prefixIcon: Icons.lock_outline,
                     obscure: true,
                     enabled: !_busy,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.newPassword],
-                    validator: AuthValidators.newPassword,
+                    validator: (v) => AuthValidators.newPassword(l10n, v),
                   ),
 
                   // Password strength meter
@@ -247,7 +250,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           final active = i < strength;
                           return Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsetsDirectional.only(end: 6),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 250),
                                 height: 4,
@@ -278,8 +281,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   AuthField(
                     controller: _confirm,
-                    label: 'Confirm password',
-                    hint: 'Re-enter password',
+                    label: l10n.authConfirmPasswordLabel,
+                    hint: l10n.authConfirmPasswordHint,
                     prefixIcon: Icons.lock_reset,
                     obscure: true,
                     enabled: !_busy,
@@ -287,9 +290,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     onFieldSubmitted: (_) => _submit(),
                     validator: (v) {
                       if (v == null || v.isEmpty) {
-                        return 'Please confirm your password';
+                        return l10n.authConfirmPasswordRequired;
                       }
-                      if (v != _password.text) return 'Passwords do not match';
+                      if (v != _password.text) return l10n.authPasswordsDoNotMatch;
                       return null;
                     },
                   ),
@@ -311,13 +314,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Verify your email to get started',
-                                  style: TextStyle(
+                              Text(l10n.authVerifyInfoTitle,
+                                  style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13)),
                               const SizedBox(height: 2),
                               Text(
-                                "We'll send you a link to confirm your address, then you can find roommates and listings.",
+                                l10n.authVerifyInfoBody,
                                 style: TextStyle(
                                     fontSize: 11,
                                     color: context.colors.onSurfaceVariant),
@@ -339,12 +342,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             child: CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2.5),
                           )
-                        : const Row(
+                        : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text('Create account'),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward, size: 18),
+                              Text(l10n.authCreateAccount),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.arrow_forward, size: 18),
                             ],
                           ),
                   ),
@@ -360,21 +363,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Already have an account?',
+                      Text(l10n.authHaveAccount,
                           style: TextStyle(
                               color: context.colors.onSurfaceVariant)),
                       TextButton(
                         onPressed:
                             _busy ? null : () => context.go('/login'),
-                        child: const Text('Log in',
-                            style: TextStyle(fontWeight: FontWeight.w600)),
+                        child: Text(l10n.authLogIn,
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 12),
                   Text(
-                    'By registering, you agree to Colohouse Terms of Service and Community Guidelines.',
+                    l10n.authTermsNotice,
                     textAlign: TextAlign.center,
                     style:
                         TextStyle(fontSize: 11, color: context.colors.outline),

@@ -11,6 +11,8 @@ import 'widgets/auth_validators.dart';
 import 'widgets/forgot_password_dialog.dart';
 import 'widgets/google_sign_in_button.dart';
 import 'widgets/or_divider.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../core/l10n/text_spacing.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -50,14 +52,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on EmailNotVerifiedException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Verify your email first')),
+        SnackBar(content: Text(AppLocalizations.of(context).authVerifyEmailFirst)),
       );
       context.go('/verify-email');
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Something went wrong. Please try again.');
+        setState(() => _error = AppLocalizations.of(context).commonError);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -79,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Google sign-in failed. Please try again.');
+        setState(() => _error = AppLocalizations.of(context).authErrorGoogleFailed);
       }
     } finally {
       if (mounted) setState(() => _googleLoading = false);
@@ -94,14 +96,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (email == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-            'If an account exists for $email, a reset link is on its way.'),
+        content: Text(AppLocalizations.of(context).authResetLinkSent(email)),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.colors.surface,
       body: SafeArea(
@@ -123,7 +125,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                'Welcome back',
+                l10n.authLoginTitle,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
@@ -132,7 +134,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Log in to continue your housing search',
+                l10n.authLoginSubtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 14, color: context.colors.onSurfaceVariant),
@@ -153,11 +155,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         size: 14, color: context.colors.secondary),
                     const SizedBox(width: 6),
                     Text(
-                      'TRUSTED HOUSING PLATFORM',
+                      l10n.authTrustedPlatform,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
+                        letterSpacing: letterSpacingFor(context, 1),
                         color: context.colors.secondary,
                       ),
                     ),
@@ -188,19 +190,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         AuthErrorBanner(message: _error),
                         AuthField(
                           controller: _email,
-                          label: 'Email',
+                          label: l10n.authEmailLabel,
                           hint: 'you@example.com',
                           prefixIcon: Icons.mail_outline,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.email],
                           enabled: !_busy,
-                          validator: AuthValidators.email,
+                          validator: (v) => AuthValidators.email(l10n, v),
                         ),
                         const SizedBox(height: 16),
                         AuthField(
                           controller: _password,
-                          label: 'Password',
+                          label: l10n.authPasswordLabel,
                           hint: '••••••••',
                           prefixIcon: Icons.lock_outline,
                           obscure: true,
@@ -209,20 +211,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onFieldSubmitted: (_) => _submit(),
                           enabled: !_busy,
                           validator: (v) => (v == null || v.isEmpty)
-                              ? 'Password is required'
+                              ? l10n.validationPasswordRequired
                               : null,
                         ),
                         const SizedBox(height: 8),
                         Align(
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           child: TextButton(
                             onPressed: _busy ? null : _forgotPassword,
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                               minimumSize: const Size(0, 32),
                             ),
-                            child: const Text('Forgot password?',
-                                style: TextStyle(fontSize: 12)),
+                            child: Text(l10n.authForgotPassword,
+                                style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -235,12 +237,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   child: CircularProgressIndicator(
                                       color: Colors.white, strokeWidth: 2.5),
                                 )
-                              : const Row(
+                              : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text('Log in'),
-                                    SizedBox(width: 8),
-                                    Icon(Icons.arrow_forward, size: 18),
+                                    Text(l10n.authLogIn),
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward, size: 18),
                                   ],
                                 ),
                         ),
@@ -260,12 +262,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text("Don't have an account?",
+                  Text(l10n.authNoAccount,
                       style: TextStyle(color: context.colors.onSurfaceVariant)),
                   TextButton(
                     onPressed: _busy ? null : () => context.go('/register'),
-                    child: const Text('Register',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(l10n.authRegisterLink,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -284,7 +286,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         size: 14, color: context.colors.secondary),
                     const SizedBox(width: 6),
                     Text(
-                      'Your Privacy & Identity Protected',
+                      l10n.authPrivacyProtected,
                       style: TextStyle(
                           fontSize: 11, color: context.colors.secondary),
                     ),

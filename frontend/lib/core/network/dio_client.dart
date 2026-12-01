@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../config/env.dart';
+import '../l10n/locale_provider.dart';
 import '../storage/secure_storage.dart';
 
 class DioClient {
@@ -32,6 +33,7 @@ class DioClient {
         if (token != null) {
           options.headers['Authorization'] = 'Bearer $token';
         }
+        options.headers['Accept-Language'] = AppLanguage.current;
         handler.next(options);
       },
     ));

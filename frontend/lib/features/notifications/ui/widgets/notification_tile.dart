@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/app_notification.dart';
 import 'notification_time.dart';
 
@@ -79,7 +80,7 @@ class NotificationTile extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
-                              notificationTimeAgo(notification.createdAt),
+                              notificationTimeAgo(AppLocalizations.of(context), notification.createdAt),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: unread ? FontWeight.w600 : FontWeight.w400,

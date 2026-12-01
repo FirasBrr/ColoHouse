@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../l10n/app_localizations.dart';
 import 'widgets/matches_list.dart';
 
 /// Ranked compatible roommates (/roommates).
@@ -18,7 +19,7 @@ class RoommatesScreen extends StatelessWidget {
             context.go('/');
           }
         }),
-        title: const Text('Compatible roommates'),
+        title: Text(AppLocalizations.of(context).drawerRoommates),
       ),
       body: const SafeArea(
         top: false,

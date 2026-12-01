@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_drawer.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -9,6 +11,7 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).user;
 
     if (user == null) {
@@ -18,18 +21,18 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.colors.surface,
       appBar: AppBar(
-        title: const Text('My Profile'),
-        automaticallyImplyLeading: false,
+        title: Text(l10n.profileMyProfile),
+        leading: const DrawerMenuButton(),
         actions: [
           // Edit Profile Button
           IconButton(
-            tooltip: 'Edit Profile',
+            tooltip: l10n.profileEditProfile,
             icon: Icon(Icons.edit_outlined, color: context.colors.primary),
             onPressed: () => context.push('/profile/edit'),
           ),
           // Log out Button
           IconButton(
-            tooltip: 'Log out',
+            tooltip: l10n.drawerLogout,
             icon: Icon(Icons.logout_outlined, color: context.colors.primary),
             onPressed: () => ref.read(authProvider.notifier).logout(),
           ),
@@ -79,9 +82,9 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ),
                         if (user.isVerified)
-                          Positioned(
+                          PositionedDirectional(
                             bottom: 0,
-                            right: 0,
+                            end: 0,
                             child: Container(
                               width: 28,
                               height: 28,
@@ -99,7 +102,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      user.fullName.isEmpty ? 'Your name' : user.fullName,
+                      user.fullName.isEmpty ? l10n.profileYourName : user.fullName,
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
@@ -125,23 +128,23 @@ class ProfileScreen extends ConsumerWidget {
 
               // ===== Personal Info =====
               _SectionCard(
-                title: 'Personal Info',
+                title: l10n.profilePersonalInfo,
                 icon: Icons.badge_outlined,
                 rows: [
-                  _InfoRow('Phone', user.phone),
-                  _InfoRow('Bio', user.bio),
+                  _InfoRow(l10n.profilePhone, user.phone),
+                  _InfoRow(l10n.profileBio, user.bio),
                 ],
               ),
               const SizedBox(height: 16),
 
               // ===== Background =====
               _SectionCard(
-                title: 'Background',
+                title: l10n.profileBackground,
                 icon: Icons.school_outlined,
                 rows: [
-                  _InfoRow('Institution', user.institution),
-                  _InfoRow('Occupation', user.occupation),
-                  _InfoRow('City', user.city?.name ?? ''),
+                  _InfoRow(l10n.profileInstitution, user.institution),
+                  _InfoRow(l10n.profileOccupation, user.occupation),
+                  _InfoRow(l10n.profileCity, user.city?.name ?? ''),
                 ],
               ),
               const SizedBox(height: 24),
@@ -152,13 +155,13 @@ class ProfileScreen extends ConsumerWidget {
                   final myListings = ref.watch(myListingsProvider);
                   return myListings.when(
                     loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Text('Error: $e'),
+                    error: (e, _) => Text(l10n.profileErrorDetail('$e')),
                     data: (listings) {
                       if (listings.isEmpty) return const SizedBox.shrink();
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('My Listings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          Text(l10n.profileMyListings, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
                           ...listings.map((l) => ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -169,7 +172,7 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                             title: Text(l.title),
                             subtitle: Text(
-                              l.status.toUpperCase(), 
+                              _statusLabel(l10n, l.status).toUpperCase(),
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: l.status == 'active' 
@@ -193,13 +196,13 @@ class ProfileScreen extends ConsumerWidget {
               // ===== Actions =====
               _ActionButton(
                 icon: Icons.tune,
-                label: 'Roommate Preferences',
+                label: l10n.drawerPreferences,
                 onTap: () => context.push('/profile/preferences'),
               ),
               const SizedBox(height: 12),
               _ActionButton(
                 icon: Icons.settings_outlined,
-                label: 'Settings & Privacy',
+                label: l10n.profileSettingsPrivacy,
                 onTap: () => context.push('/profile/settings'),
               ),
               const SizedBox(height: 24),
@@ -211,7 +214,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => ref.read(authProvider.notifier).logout(),
                   icon: const Icon(Icons.logout_outlined, size: 18),
-                  label: const Text('Log out'),
+                  label: Text(l10n.drawerLogout),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: context.colors.primary,
                     side: BorderSide(color: context.colors.primary, width: 2),
@@ -221,7 +224,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Center(
-                child: Text('Colohouse — Find Your Home', style: TextStyle(fontSize: 11, color: context.colors.outline)),
+                child: Text(l10n.profileFooterTagline, style: TextStyle(fontSize: 11, color: context.colors.outline)),
               ),
             ],
           ),
@@ -233,6 +236,13 @@ class ProfileScreen extends ConsumerWidget {
   Widget _avatarFallback(BuildContext context) {
     return Center(child: Icon(Icons.person, size: 48, color: context.colors.outline));
   }
+
+  String _statusLabel(AppLocalizations l10n, String status) => switch (status) {
+        'active' => l10n.profileListingActive,
+        'paused' => l10n.profileListingPaused,
+        'closed' => l10n.profileListingClosed,
+        _ => status,
+      };
 }
 
 // ---------- Verification pills ----------
@@ -247,7 +257,7 @@ class _VerifiedPill extends StatelessWidget {
         children: [
           Icon(Icons.verified, size: 14, color: context.colors.primaryDark),
           const SizedBox(width: 6),
-          Text('Verified Account', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.colors.primaryDark)),
+          Text(AppLocalizations.of(context).profileVerified, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.colors.primaryDark)),
         ],
       ),
     );
@@ -271,7 +281,7 @@ class _UnverifiedPill extends StatelessWidget {
           children: [
             Icon(Icons.info_outline, size: 14, color: context.colors.tertiary),
             const SizedBox(width: 6),
-            Text('Not verified — complete your profile', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.colors.tertiary)),
+            Text(AppLocalizations.of(context).profileNotVerified, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.colors.tertiary)),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right, size: 14, color: context.colors.tertiary),
           ],
@@ -323,7 +333,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final display = value.trim().isEmpty ? 'Not set' : value;
+    final display = value.trim().isEmpty ? AppLocalizations.of(context).profileNotSet : value;
     final isEmpty = value.trim().isEmpty;
 
     return Padding(
