@@ -24,11 +24,19 @@ Django + Django REST Framework + JWT (SimpleJWT) + PostgreSQL, with Firebase (Fi
 - Push notifications (Firebase Cloud Messaging) + notification history with unread counter:
   new request (to the host), request accepted / declined (to the sender), new chat message
 - Texts in the user's language (`language`: `en`, `fr`, `ar`)
+- API messages (errors) in the app's language, from the `Accept-Language` header (`en`, `fr`, `ar`)
 - Chat: a conversation is opened when a request is accepted; messages are written by the app in Cloud Firestore
   (real time), protected by `firestore.rules`
 - Roommate matching: hard filters, score 0–100 with a breakdown per criterion and a short explanation
 
-Everything is also manageable in the Django admin (`/admin`): verify users, approve / hide listings.
+**Sprint 4: AI, languages, hardening**
+- AI (Gemini, backend only): search listings with a sentence ("private room in Sousse under 400") and
+  "explain this match" in plain words. The AI never computes the score, and both work without it (fallbacks)
+- API messages in English / French / Arabic (`Accept-Language`)
+- Secrets in `.env`, `DEBUG` from `.env`, rate limiting, opt-in pagination, Swagger docs at `/api/docs/`
+- Admin can suspend / reactivate users
+
+Everything is also manageable in the Django admin (`/admin`): verify or suspend users, approve / hide listings.
 
 ## Project structure
 
@@ -38,11 +46,13 @@ backend/
 ├── requirements.txt
 ├── firestore.rules   # Firestore security rules for the chat (publish them in the Firebase console)
 ├── Colohouse/        # the Django project (settings.py, urls.py)
+├── locale/           # French / Arabic translations of the API messages (django.po + compiled django.mo)
 ├── accounts/         # User, City, RoommateProfile, Firebase login (firebase.py) + serializers, views, urls, tests
 ├── housing/          # HousingListing, ListingPhoto, HousingRequest + search.py, views, urls, tests
 ├── notifications/    # Notification + services.py (history + push), texts.py (en/fr/ar)
 ├── chat/             # Conversation + firestore.py (Firestore documents)
-└── matching/         # MatchResult + engine.py (filters, score, explanation)
+├── matching/         # MatchResult + engine.py (filters, score, explanation)
+└── ai/               # gemini.py (Gemini API client) + services.py (AI search, match explanation, fallbacks)
 ```
 
 ## Run the backend on your PC
@@ -55,7 +65,20 @@ my_env\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**2. Create the PostgreSQL user and database (once)**
+**2. Create your `.env` (once)**
+
+Copy `.env.example` to `.env` and fill it in. `.env` is in `.gitignore`: it holds the secrets (never commit it).
+```powershell
+copy .env.example .env
+```
+- `SECRET_KEY`: any long random string (generate one with
+  `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`)
+- `DEBUG=True` on your PC (`False` or missing = production mode: no debug pages, media files not served)
+- `DB_*`: the PostgreSQL database of step 3
+- `GEMINI_API_KEY` (optional): free key from https://aistudio.google.com/apikey. Without it the AI endpoints
+  still answer, with their simple fallbacks
+
+**3. Create the PostgreSQL user and database (once)**
 
 PostgreSQL must be installed. Run this and enter your `postgres` password:
 ```powershell
@@ -63,13 +86,13 @@ PostgreSQL must be installed. Run this and enter your `postgres` password:
 ```
 (Or in pgAdmin: create role `colohouse` / password `colohouse` with "Create databases", then a database `colohouse` owned by it.)
 
-**3. Firebase key (once)**
+**4. Firebase key (once)**
 
 Firebase console → ⚙ Project settings → Service accounts → **Generate new private key**, and save the file as `backend/firebase-key.json`.
 It is in `.gitignore`: **never commit it or send it in a chat**, it gives admin access to the Firebase project.
 Without it everything works except `POST /api/auth/firebase/` (it answers `503`).
 
-**4. Create the tables, add the cities and start the server**
+**5. Create the tables, add the cities and start the server**
 ```powershell
 python manage.py migrate
 python manage.py seed_cities        # adds 12 cities (safe to run again)
@@ -79,12 +102,16 @@ python manage.py runserver
 
 **After every `git pull`:** run `pip install -r requirements.txt` and `python manage.py migrate` again.
 
-**5. Firestore rules (once, and again when `firestore.rules` changes)**
+**6. Firestore rules (once, and again when `firestore.rules` changes)**
 
 Firebase console → Firestore Database → **Rules** → paste the content of `backend/firestore.rules` → **Publish**.
 Without them the app cannot read or write the chat (the database is in production mode: everything is closed).
 
-Run the tests with `python manage.py test` (accounts, housing, notifications, chat, matching).
+Run the tests with `python manage.py test` (accounts, housing, notifications, chat, matching, ai).
+They never call Gemini (it is mocked) and run without rate limits.
+
+**API documentation:** with the server running, open http://127.0.0.1:8000/api/docs/ (Swagger: every endpoint,
+its fields, and a "Try it out" button; click **Authorize** and paste an `access` token for the 🔒 ones).
 
 ## Base URL for the Flutter app
 
@@ -100,6 +127,39 @@ Every endpoint marked 🔒 needs the header `Authorization: Bearer <access>`, ot
 A `400` returns the errors per field, e.g. `{ "phone": ["Enter a valid phone number."] }`: show them under the inputs.
 Errors that are not about one field come as `{ "non_field_errors": ["..."] }`.
 `403` = not allowed (e.g. editing someone else's listing), `404` = not found or not visible to you.
+`429` = too many requests (rate limiting, see below): wait and try again.
+
+**Rate limiting:** 60 requests/minute per IP when not logged in, 300/minute per account,
+10/minute for log in / sign up / Firebase log in (per IP), 10/minute for the AI endpoints (per account).
+
+**Pagination (optional):** every list accepts `?limit=20&offset=40` and then answers
+`{ "count": 57, "next": "...", "previous": "...", "results": [ ... ] }`. Without `limit` a list is a plain array.
+(`/api/matches/` keeps its own `?limit=`.)
+
+**Suspended users** (admin action "Suspend selected users"): they can't log in anymore (JWT and Firebase),
+their tokens stop working (`401`), their listings leave the search and they leave the matching. Nothing is deleted;
+"Reactivate selected users" undoes it.
+
+**Language of the messages:** send `Accept-Language: en`, `fr` or `ar` on every request (the app does it).
+Error messages (`detail`, field errors, `non_field_errors`) come back in that language: ours and the built-in
+DRF / SimpleJWT ones (e.g. `"Ce champ est obligatoire."`). No header or another language = English.
+Push notifications and match explanations use the user's `language` field instead (they are written for the receiver).
+
+### Translations (fr / ar)
+
+Messages are wrapped with `_()` (`gettext`) in the code; their translations are in `locale/fr/LC_MESSAGES/django.po`
+and `locale/ar/LC_MESSAGES/django.po`. Django reads the compiled `django.mo` next to each one (both are committed).
+
+To change or add a message:
+1. Wrap the text with `_()`, with `%(name)s` for the variable parts:
+   `_('This request is already %(status)s.') % {'status': housing_request.status}`
+2. Add its `msgid` / `msgstr` to both `.po` files (or run `django-admin makemessages -l fr -l ar` if GNU gettext is installed).
+3. Compile the `.mo` files from `backend/` (`runserver` reloads them by itself):
+   - with GNU gettext: `django-admin compilemessages`
+   - without it (e.g. Windows): `pip install polib` (a dev tool, not in requirements.txt), then
+     ```powershell
+     python -c "import polib; [polib.pofile(f'locale/{l}/LC_MESSAGES/django.po').save_as_mofile(f'locale/{l}/LC_MESSAGES/django.mo') for l in ('fr', 'ar')]"
+     ```
 
 ### Accounts
 
@@ -159,6 +219,13 @@ Errors that are not about one field come as `{ "non_field_errors": ["..."] }`.
 |---|---|---|
 | GET 🔒 | `/api/matches/` | Compatible roommates, best first (`?limit=20`, `?min_score=60`) |
 | GET 🔒 | `/api/matches/<user_id>/` | Compatibility with one person (even if not compatible) |
+
+### AI (Gemini)
+
+| Method | URL | What it does |
+|---|---|---|
+| POST 🔒 | `/api/ai/search/` | A search sentence → the filters of `GET /api/listings/` |
+| GET 🔒 | `/api/ai/matches/<user_id>/explain/` | The compatibility with one person explained in plain words |
 
 ---
 
@@ -607,6 +674,32 @@ A missing value (preference not filled) counts as half the points.
 - Only visible for people who appear in matching (`looking_for_room: true`) **or** who share a housing request with me
   (in either direction). Anyone else → `404`, like myself or an unknown user (privacy).
 - Someone who never filled in their preferences still gets a result: every criterion is `known: false` (half points).
+
+## AI in detail
+
+Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`) is only called by the backend: the key never reaches the app.
+Both endpoints always answer `200` with a `source`: `"ai"` (Gemini) or `"fallback"` (no key, network error,
+quota reached, invalid answer). Limited to 10 calls per minute per account (`429` after).
+
+**Search with a sentence:** `POST /api/ai/search/` `{ "query": "cheapest private room in Tunis under 400 for January" }`
+(any language, max 300 characters) → `200`
+```json
+{ "filters": { "city": 1, "room_type": "private", "max_rent": 400, "available_by": "2027-01-31", "ordering": "rent" }, "source": "ai" }
+```
+- `filters` uses the names of the `GET /api/listings/` query params: put them in the search filters and search as usual.
+- Gemini gets the list of cities (id + name) so it can only pick a real `city`. Its answer is checked with the same
+  validation as the search; a wrong value (unknown city, `min_rent` > `max_rent`, bad date...) is dropped.
+- Fallback without the AI: a known city name, a room type word (private / privée / خاصة...) and an amount found in the
+  sentence; if nothing is recognized, `{ "q": "<the sentence>" }`.
+
+**Explain a match:** `GET /api/ai/matches/<user_id>/explain/` → `200`
+```json
+{ "score": 86, "explanation": "You have almost the same budget and the same sleep schedule...", "source": "ai" }
+```
+- Same privacy rules as `GET /api/matches/<user_id>/` (`404` otherwise).
+- Written in the language of `Accept-Language`. The `score` is the one of the matching engine, the AI only explains it.
+- Only the numbers of the breakdown are sent to Gemini (budgets, levels 1–5, km...), never a name, email or phone.
+- Cached for 7 days (same data = no new Gemini call). Fallback = the engine's `explanation` sentence.
 
 ## How the app should use it
 

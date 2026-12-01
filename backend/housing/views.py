@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _, ngettext
 from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -56,7 +57,8 @@ class ListingListCreateView(ListingContextMixin, generics.ListCreateAPIView):
     def get_queryset(self):
         params = ListingSearchSerializer(data=self.request.query_params)
         params.is_valid(raise_exception=True)
-        queryset = listing_queryset().filter(status=ListingStatus.ACTIVE)
+        # Listings of suspended accounts disappear from the search
+        queryset = listing_queryset().filter(status=ListingStatus.ACTIVE, owner__is_active=True)
         return search_listings(queryset, params.validated_data)
 
     def perform_create(self, serializer):
@@ -79,7 +81,7 @@ class ListingDetailView(ListingContextMixin, generics.RetrieveUpdateAPIView):
     def get_queryset(self):
         user = self.request.user
         return listing_queryset().filter(
-            Q(status=ListingStatus.ACTIVE)
+            Q(status=ListingStatus.ACTIVE, owner__is_active=True)
             | Q(owner=user)
             | Q(requests__sender=user, requests__status=RequestStatus.ACCEPTED)
         ).distinct()
@@ -96,7 +98,12 @@ class ListingPhotoCreateView(generics.CreateAPIView):
         listing = get_object_or_404(HousingListing, pk=self.kwargs['pk'], owner=self.request.user)
         count = listing.photos.count()
         if count >= MAX_PHOTOS_PER_LISTING:
-            raise ValidationError({'image': [f'A listing can have at most {MAX_PHOTOS_PER_LISTING} photos.']})
+            message = ngettext(
+                'A listing can have at most %(count)d photo.',
+                'A listing can have at most %(count)d photos.',
+                MAX_PHOTOS_PER_LISTING,
+            ) % {'count': MAX_PHOTOS_PER_LISTING}
+            raise ValidationError({'image': [message]})
         serializer.save(listing=listing, order=count)
 
 
@@ -124,10 +131,10 @@ class SendRequestView(generics.CreateAPIView):
         user = self.request.user
         listing = get_object_or_404(HousingListing, pk=self.kwargs['pk'], status=ListingStatus.ACTIVE)
         if listing.owner_id == user.id:
-            raise ValidationError({'non_field_errors': ['You cannot send a request to your own listing.']})
+            raise ValidationError({'non_field_errors': [_('You cannot send a request to your own listing.')]})
         open_statuses = [RequestStatus.PENDING, RequestStatus.ACCEPTED]
         if listing.requests.filter(sender=user, status__in=open_statuses).exists():
-            raise ValidationError({'non_field_errors': ['You already have an open request for this listing.']})
+            raise ValidationError({'non_field_errors': [_('You already have an open request for this listing.')]})
         housing_request = serializer.save(listing=listing, sender=user)
         notify(
             listing.owner,
@@ -181,7 +188,7 @@ class RequestActionView(generics.GenericAPIView):
             housing_request = get_object_or_404(self.get_queryset().select_for_update(), pk=pk)
             if housing_request.status != RequestStatus.PENDING:
                 raise ValidationError(
-                    {'non_field_errors': [f'This request is already {housing_request.status}.']}
+                    {'non_field_errors': [_('This request is already %(status)s.') % {'status': housing_request.status}]}
                 )
             self.apply(housing_request)
         return Response(self.get_serializer(housing_request).data)
@@ -194,10 +201,10 @@ class AcceptRequestView(RequestActionView):
     def apply(self, housing_request):
         listing = housing_request.listing
         if listing.status != ListingStatus.ACTIVE:
-            raise ValidationError({'non_field_errors': ['You can only accept requests on an active listing.']})
+            raise ValidationError({'non_field_errors': [_('You can only accept requests on an active listing.')]})
         housing_request.accept()
         # Accepting opens the chat: the Firestore document is created once the transaction is committed
-        conversation, _ = Conversation.objects.get_or_create(request=housing_request)
+        conversation, created = Conversation.objects.get_or_create(request=housing_request)
         transaction.on_commit(lambda: try_sync_conversation(conversation))
         sender = housing_request.sender
         notify(

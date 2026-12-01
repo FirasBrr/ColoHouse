@@ -2,6 +2,7 @@ import math
 
 from django.db.models import Q
 from django.db.models.functions import ASin, Cos, Power, Radians, Sin, Sqrt
+from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import City
@@ -58,7 +59,7 @@ def search_listings(queryset, params):
 
     radius = params.get('radius_km')
     if center is None and (radius or params['ordering'] == 'distance'):
-        raise ValidationError({'radius_km': ['Send lat and lng (or a city) to search by distance.']})
+        raise ValidationError({'radius_km': [_('Send lat and lng (or a city) to search by distance.')]})
 
     if center:
         lat, lng = center

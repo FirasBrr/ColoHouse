@@ -3,12 +3,14 @@ import shutil
 import tempfile
 from unittest.mock import patch
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from firebase_admin import auth as firebase_auth
 from PIL import Image
 from rest_framework.test import APIClient
+from rest_framework.throttling import ScopedRateThrottle
 from .firebase import FirebaseUnavailable
 from .models import City, RoommateProfile, User
 
@@ -501,3 +503,121 @@ class CityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['name'], 'Tunis')
+
+
+class LanguageTests(TestCase):
+    """Error messages follow the Accept-Language header sent by the app (en / fr / ar, English by default)."""
+
+    def setUp(self):
+        self.client = APIClient()
+        User.objects.create_user(
+            'student@colohouse.com', 'StrongPass123!', first_name='Student', last_name='Test'
+        )
+
+    def register_again(self, **headers):
+        data = {
+            'email': 'STUDENT@colohouse.com',
+            'first_name': 'Student',
+            'last_name': 'Test',
+            'password': 'StrongPass123!',
+        }
+        return self.client.post(reverse('accounts:register'), data, **headers)
+
+    def test_english_without_header(self):
+        response = self.register_again()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['email'], ['An account with this email already exists.'])
+
+    def test_french(self):
+        response = self.register_again(HTTP_ACCEPT_LANGUAGE='fr')
+        self.assertEqual(response.data['email'], ['Un compte existe déjà avec cette adresse e-mail.'])
+        self.assertEqual(response['Content-Language'], 'fr')
+
+    def test_arabic(self):
+        response = self.register_again(HTTP_ACCEPT_LANGUAGE='ar')
+        self.assertEqual(response.data['email'], ['يوجد حساب بهذا البريد الإلكتروني بالفعل.'])
+
+    def test_unknown_language_gives_english(self):
+        response = self.register_again(HTTP_ACCEPT_LANGUAGE='de')
+        self.assertEqual(response.data['email'], ['An account with this email already exists.'])
+
+    def test_drf_messages_are_translated_too(self):
+        response = self.client.post(reverse('accounts:register'), {}, HTTP_ACCEPT_LANGUAGE='fr')
+        self.assertEqual(response.data['email'], ['Ce champ est obligatoire.'])
+        response = self.client.get(reverse('accounts:me'), HTTP_ACCEPT_LANGUAGE='fr')
+        self.assertEqual(response.data['detail'], "Informations d'authentification non fournies.")
+
+    def test_jwt_messages_are_translated_too(self):
+        response = self.client.post(
+            reverse('accounts:token_refresh'), {'refresh': 'not-a-token'}, HTTP_ACCEPT_LANGUAGE='fr'
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data['detail'], 'Le jeton est invalide')
+
+
+class SuspensionTests(TestCase):
+    """Admin action: a suspended user can't use the app anymore (nothing is deleted)."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('admin@colohouse.com', 'StrongPass123!')
+        self.user = User.objects.create_user('student@colohouse.com', 'StrongPass123!', firebase_uid='uid-1')
+        self.client.force_login(self.admin)
+
+    def run_action(self, action, users):
+        with patch('accounts.admin.set_firebase_user_disabled') as firebase, self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse('admin:accounts_user_changelist'), {
+                'action': action, '_selected_action': [user.pk for user in users],
+            })
+        self.assertEqual(response.status_code, 302)
+        return firebase
+
+    def test_suspend_and_reactivate(self):
+        firebase = self.run_action('suspend_users', [self.user])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        firebase.assert_called_once_with('uid-1', True)
+
+        firebase = self.run_action('reactivate_users', [self.user])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_active)
+        firebase.assert_called_once_with('uid-1', False)
+
+    def test_admin_cannot_suspend_himself(self):
+        self.run_action('suspend_users', [self.admin])
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_suspended_user_is_locked_out(self):
+        api = APIClient()
+        tokens = api.post(reverse('accounts:login'), {'email': 'student@colohouse.com', 'password': 'StrongPass123!'}).data
+        self.run_action('suspend_users', [self.user])
+
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+        self.assertEqual(api.get(reverse('accounts:me')).status_code, 401)
+        api.credentials()
+        self.assertEqual(api.post(reverse('accounts:token_refresh'), {'refresh': tokens['refresh']}).status_code, 401)
+        response = api.post(reverse('accounts:login'), {'email': 'student@colohouse.com', 'password': 'StrongPass123!'})
+        self.assertEqual(response.status_code, 401)
+
+
+class ThrottleTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_login_is_rate_limited(self):
+        api = APIClient()
+        with patch.object(ScopedRateThrottle, 'THROTTLE_RATES', {'auth': '2/minute'}):
+            for _ in range(2):
+                response = api.post(reverse('accounts:login'), {'email': 'x@colohouse.com', 'password': 'wrong'})
+                self.assertEqual(response.status_code, 401)
+            response = api.post(reverse('accounts:login'), {'email': 'x@colohouse.com', 'password': 'wrong'})
+        self.assertEqual(response.status_code, 429)
+
+
+class ApiDocsTests(TestCase):
+    def test_swagger_and_schema(self):
+        self.assertEqual(self.client.get(reverse('swagger-ui')).status_code, 200)
+        response = self.client.get(reverse('schema'))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'/api/listings/', response.content)

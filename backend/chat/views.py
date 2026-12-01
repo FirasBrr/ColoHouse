@@ -3,6 +3,7 @@ from datetime import datetime
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -49,7 +50,7 @@ class ConversationDetailView(generics.RetrieveAPIView):
     def retrieve(self, request, *args, **kwargs):
         conversation = self.get_object()
         if not request.user.firebase_uid:
-            raise ValidationError({'non_field_errors': ['Log in with Firebase (email or Google) to use the chat.']})
+            raise ValidationError({'non_field_errors': [_('Log in with Firebase (email or Google) to use the chat.')]})
         sync_conversation(conversation)
         # Opening the chat = its message notifications are read (bell badge)
         Notification.objects.filter(
@@ -75,9 +76,9 @@ class MessageSentView(generics.GenericAPIView):
             return Response({'notified': False})
         message = get_message(conversation, message_id)
         if message is None:
-            raise ValidationError({'message_id': ['This message does not exist in the chat.']})
+            raise ValidationError({'message_id': [_('This message does not exist in the chat.')]})
         if not request.user.firebase_uid or message.get('sender_uid') != request.user.firebase_uid:
-            raise PermissionDenied('This message was not sent by you.')
+            raise PermissionDenied(_('This message was not sent by you.'))
 
         text = str(message.get('text', ''))[:200]
         sent_at = message.get('sent_at')

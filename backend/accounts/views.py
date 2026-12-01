@@ -1,7 +1,9 @@
 from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from .firebase import delete_firebase_user
 from .models import City, RoommateProfile, User
 from .serializers import (
@@ -13,10 +15,18 @@ from .serializers import (
 )
 
 
+class LoginView(TokenObtainPairView):
+    """Email + password login (SimpleJWT), limited to 10 tries per minute per IP."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
+
+
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
 
 
 class FirebaseLoginView(generics.GenericAPIView):
@@ -24,6 +34,8 @@ class FirebaseLoginView(generics.GenericAPIView):
     (same response as /auth/login/), so the rest of the API works exactly the same."""
     serializer_class = FirebaseLoginSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
     # Ignore any old/expired "Authorization: Bearer" header the app may still send
     authentication_classes = []
 

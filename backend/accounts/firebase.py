@@ -3,6 +3,7 @@ from pathlib import Path
 
 import firebase_admin
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from firebase_admin import auth, credentials, firestore
 from rest_framework.exceptions import APIException
 
@@ -11,14 +12,14 @@ logger = logging.getLogger(__name__)
 
 class FirebaseUnavailable(APIException):
     status_code = 503
-    default_detail = 'Firebase login is not available right now. Try again later.'
+    default_detail = _('Firebase login is not available right now. Try again later.')
     default_code = 'firebase_unavailable'
 
 
 class FirebaseLoginFailed(APIException):
     """401 for a bad Firebase login (DRF would turn AuthenticationFailed into 403 on this view)."""
     status_code = 401
-    default_detail = 'Invalid or expired Firebase token. Log in again.'
+    default_detail = _('Invalid or expired Firebase token. Log in again.')
     default_code = 'authentication_failed'
 
 
@@ -31,13 +32,13 @@ def get_firebase_app():
 
     key_path = Path(settings.FIREBASE_KEY_PATH)
     if not key_path.exists():
-        raise FirebaseUnavailable('Firebase is not configured on the server (missing firebase-key.json).')
+        raise FirebaseUnavailable(_('Firebase is not configured on the server (missing firebase-key.json).'))
     try:
         cred = credentials.Certificate(key_path)
     except (ValueError, OSError) as error:
         # Wrong file (e.g. google-services.json) or a broken download: a server problem, not the user's
         logger.exception('Invalid Firebase key file %s: %s', key_path, error)
-        raise FirebaseUnavailable('Firebase is not configured correctly on the server (invalid firebase-key.json).')
+        raise FirebaseUnavailable(_('Firebase is not configured correctly on the server (invalid firebase-key.json).'))
     try:
         # httpTimeout: a slow push (FCM) or auth call never blocks a request for long
         # (Firestore uses gRPC: chat/firestore.py sets its own timeout)
@@ -56,6 +57,16 @@ def delete_firebase_user(uid):
         pass
     except Exception:
         logger.exception('Could not delete the Firebase user %s', uid)
+
+
+def set_firebase_user_disabled(uid, disabled):
+    """Disables (or enables again) the Firebase Auth account of a suspended user. Never raises."""
+    try:
+        auth.update_user(uid, disabled=disabled, app=get_firebase_app())
+    except auth.UserNotFoundError:
+        pass
+    except Exception:
+        logger.exception('Could not update the Firebase user %s', uid)
 
 
 def firestore_client():

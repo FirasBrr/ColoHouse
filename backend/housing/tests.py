@@ -151,6 +151,17 @@ class ListingTests(HousingTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_status_error_in_english_and_french(self):
+        listing = make_listing(self.host, status=ListingStatus.CLOSED)
+        url = reverse('housing:listing_detail', args=[listing.id])
+        response = self.host_client.patch(url, {'status': 'active'}, format='json')
+        self.assertEqual(response.data['status'], ['You cannot change a closed listing to active.'])
+        response = self.host_client.patch(url, {'status': 'active'}, format='json', HTTP_ACCEPT_LANGUAGE='fr')
+        self.assertEqual(
+            response.data['status'],
+            ['Vous ne pouvez pas faire passer une annonce du statut « closed » au statut « active ».'],
+        )
+
     def test_owner_cannot_unhide_listing(self):
         listing = make_listing(self.host, status=ListingStatus.HIDDEN)
         response = self.host_client.patch(
@@ -184,6 +195,19 @@ class SearchTests(HousingTestCase):
         response = self.client.get(reverse('housing:listings'), params)
         self.assertEqual(response.status_code, 200, response.data)
         return [item['title'] for item in response.data]
+
+    def test_suspended_owner_listings_are_hidden(self):
+        User.objects.filter(pk=self.host.pk).update(is_active=False)
+        self.assertEqual(self.search(), [])
+        response = self.client.get(reverse('housing:listing_detail', args=[self.cheap.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_pagination_is_opt_in(self):
+        self.assertIsInstance(self.client.get(reverse('housing:listings')).data, list)
+        response = self.client.get(reverse('housing:listings'), {'limit': 2, 'offset': 0})
+        self.assertEqual(response.data['count'], 3)
+        self.assertEqual(len(response.data['results']), 2)
+        self.assertIsNotNone(response.data['next'])
 
     def test_only_active_listings(self):
         titles = self.search()
@@ -291,6 +315,12 @@ class RequestTests(HousingTestCase):
     def test_cannot_request_own_listing(self):
         response = self.host_client.post(reverse('housing:send_request', args=[self.listing.id]), {}, format='json')
         self.assertEqual(response.status_code, 400)
+
+    def test_own_listing_error_in_arabic(self):
+        response = self.host_client.post(
+            reverse('housing:send_request', args=[self.listing.id]), {}, format='json', HTTP_ACCEPT_LANGUAGE='ar'
+        )
+        self.assertEqual(response.data['non_field_errors'], ['لا يمكنك إرسال طلب إلى إعلانك الخاص.'])
 
     def test_cannot_send_twice(self):
         self.send()

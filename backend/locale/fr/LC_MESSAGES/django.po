@@ -1,0 +1,152 @@
+# French translations of the ColoHouse API messages.
+# Compile after editing (no GNU gettext needed):
+#   python -c "import polib; polib.pofile('locale/fr/LC_MESSAGES/django.po').save_as_mofile('locale/fr/LC_MESSAGES/django.mo')"
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ColoHouse\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:17+0000\n"
+"PO-Revision-Date: 2026-11-30 16:17+0000\n"
+"Last-Translator: ColoHouse team\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: accounts/firebase.py:15
+msgid "Firebase login is not available right now. Try again later."
+msgstr ""
+"La connexion avec Firebase n'est pas disponible pour le moment. Réessayez "
+"plus tard."
+
+#: accounts/firebase.py:22
+msgid "Invalid or expired Firebase token. Log in again."
+msgstr "Jeton Firebase invalide ou expiré. Reconnectez-vous."
+
+#: accounts/firebase.py:35
+msgid "Firebase is not configured on the server (missing firebase-key.json)."
+msgstr ""
+"Firebase n'est pas configuré sur le serveur (fichier firebase-key.json "
+"manquant)."
+
+#: accounts/firebase.py:41
+msgid ""
+"Firebase is not configured correctly on the server (invalid firebase-"
+"key.json)."
+msgstr ""
+"Firebase n'est pas correctement configuré sur le serveur (fichier firebase-"
+"key.json invalide)."
+
+#: accounts/models.py:54
+msgid "Enter a valid phone number."
+msgstr "Saisissez un numéro de téléphone valide."
+
+#: accounts/serializers.py:40
+msgid "An account with this email already exists."
+msgstr "Un compte existe déjà avec cette adresse e-mail."
+
+#: accounts/serializers.py:70
+msgid "This Firebase account has no email address."
+msgstr "Ce compte Firebase n'a pas d'adresse e-mail."
+
+#: accounts/serializers.py:75
+msgid "Verify your email address (check your inbox), then log in again."
+msgstr ""
+"Vérifiez votre adresse e-mail (consultez votre boîte de réception), puis "
+"reconnectez-vous."
+
+#: accounts/serializers.py:84
+msgid "This account is disabled."
+msgstr "Ce compte est désactivé."
+
+#: accounts/serializers.py:95
+msgid "This email is already linked to another Firebase account."
+msgstr "Cette adresse e-mail est déjà associée à un autre compte Firebase."
+
+#: accounts/serializers.py:145
+msgid "The picture must be smaller than 5 MB."
+msgstr "L'image doit faire moins de 5 Mo."
+
+#: housing/search.py:62
+msgid "Send lat and lng (or a city) to search by distance."
+msgstr "Envoyez lat et lng (ou une ville) pour rechercher par distance."
+
+#: housing/serializers.py:28
+msgid "The photo must be smaller than 5 MB."
+msgstr "La photo doit faire moins de 5 Mo."
+
+#: housing/serializers.py:94
+msgid "A new listing can only be a draft or active."
+msgstr "Une nouvelle annonce ne peut être créée que comme brouillon ou active."
+
+#: housing/serializers.py:99
+#, python-format
+msgid "You cannot change a %(current)s listing to %(value)s."
+msgstr ""
+"Vous ne pouvez pas faire passer une annonce du statut « %(current)s » au "
+"statut « %(value)s »."
+
+#: housing/serializers.py:171
+msgid "Send both lat and lng."
+msgstr "Envoyez à la fois lat et lng."
+
+#: housing/serializers.py:173
+msgid "min_rent must be lower than max_rent."
+msgstr "min_rent doit être inférieur à max_rent."
+
+#: housing/views.py:100
+#, python-format
+msgid "A listing can have at most %(count)d photo."
+msgid_plural "A listing can have at most %(count)d photos."
+msgstr[0] "Une annonce peut avoir au maximum %(count)d photo."
+msgstr[1] "Une annonce peut avoir au maximum %(count)d photos."
+
+#: housing/views.py:133
+msgid "You cannot send a request to your own listing."
+msgstr "Vous ne pouvez pas envoyer de demande pour votre propre annonce."
+
+#: housing/views.py:136
+msgid "You already have an open request for this listing."
+msgstr "Vous avez déjà une demande en cours pour cette annonce."
+
+#: housing/views.py:190
+#, python-format
+msgid "This request is already %(status)s."
+msgstr "Cette demande a déjà le statut « %(status)s »."
+
+#: housing/views.py:203
+msgid "You can only accept requests on an active listing."
+msgstr "Vous ne pouvez accepter des demandes que sur une annonce active."
+
+#: chat/firestore.py:41 chat/firestore.py:60
+msgid "The chat is not available right now. Try again later."
+msgstr ""
+"La messagerie n'est pas disponible pour le moment. Réessayez plus tard."
+
+#: chat/serializers.py:32
+msgid "Invalid message id."
+msgstr "Identifiant de message invalide."
+
+#: chat/views.py:53
+msgid "Log in with Firebase (email or Google) to use the chat."
+msgstr ""
+"Connectez-vous avec Firebase (e-mail ou Google) pour utiliser la messagerie."
+
+#: chat/views.py:79
+msgid "This message does not exist in the chat."
+msgstr "Ce message n'existe pas dans cette conversation."
+
+#: chat/views.py:81
+msgid "This message was not sent by you."
+msgstr "Vous n'êtes pas l'auteur de ce message."
+
+#. SimpleJWT message (left fuzzy in its own catalog, so translated here)
+msgid "Token is invalid"
+msgstr "Le jeton est invalide"
+
+#. SimpleJWT message (left fuzzy in its own catalog, so translated here)
+msgid "Token is expired"
+msgstr "Le jeton a expiré"

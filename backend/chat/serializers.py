@@ -1,4 +1,5 @@
 from django.core.validators import RegexValidator
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from accounts.serializers import PublicUserSerializer
@@ -28,5 +29,5 @@ class MessageSentSerializer(serializers.Serializer):
     """The id of the Firestore message the app just wrote (no '/' allowed: it is a document id)."""
     message_id = serializers.CharField(
         max_length=128,
-        validators=[RegexValidator(r'^[A-Za-z0-9_-]+$', 'Invalid message id.')],
+        validators=[RegexValidator(r'^[A-Za-z0-9_-]+$', _('Invalid message id.'))],
     )

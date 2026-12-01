@@ -1,4 +1,5 @@
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from accounts.models import City, RoomType
@@ -24,7 +25,7 @@ class ListingPhotoSerializer(serializers.ModelSerializer):
 
     def validate_image(self, value):
         if value.size > MAX_PHOTO_SIZE:
-            raise serializers.ValidationError('The photo must be smaller than 5 MB.')
+            raise serializers.ValidationError(_('The photo must be smaller than 5 MB.'))
         return value
 
 
@@ -90,11 +91,13 @@ class ListingSerializer(serializers.ModelSerializer):
     def validate_status(self, value):
         if self.instance is None:
             if value not in (ListingStatus.DRAFT, ListingStatus.ACTIVE):
-                raise serializers.ValidationError('A new listing can only be a draft or active.')
+                raise serializers.ValidationError(_('A new listing can only be a draft or active.'))
             return value
         current = self.instance.status
         if value != current and value not in OWNER_STATUS_TRANSITIONS.get(current, []):
-            raise serializers.ValidationError(f'You cannot change a {current} listing to {value}.')
+            raise serializers.ValidationError(
+                _('You cannot change a %(current)s listing to %(value)s.') % {'current': current, 'value': value}
+            )
         return value
 
 
@@ -165,7 +168,7 @@ class ListingSearchSerializer(serializers.Serializer):
 
     def validate(self, data):
         if ('lat' in data) != ('lng' in data):
-            raise serializers.ValidationError({'lat': ['Send both lat and lng.']})
+            raise serializers.ValidationError({'lat': [_('Send both lat and lng.')]})
         if 'min_rent' in data and 'max_rent' in data and data['min_rent'] > data['max_rent']:
-            raise serializers.ValidationError({'min_rent': ['min_rent must be lower than max_rent.']})
+            raise serializers.ValidationError({'min_rent': [_('min_rent must be lower than max_rent.')]})
         return data

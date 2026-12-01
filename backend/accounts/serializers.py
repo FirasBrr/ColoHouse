@@ -1,5 +1,6 @@
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
+from django.utils.translation import gettext as _
 from firebase_admin import auth as firebase_auth
 from rest_framework import serializers
 from .firebase import FirebaseLoginFailed, verify_id_token
@@ -36,7 +37,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         value = value.lower()
         if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError('An account with this email already exists.')
+            raise serializers.ValidationError(_('An account with this email already exists.'))
         return value
 
     def create(self, validated_data):
@@ -66,12 +67,12 @@ class FirebaseLoginSerializer(serializers.Serializer):
         user = User.objects.filter(firebase_uid=uid).first()
         if user is None:
             if not email:
-                raise serializers.ValidationError('This Firebase account has no email address.')
+                raise serializers.ValidationError(_('This Firebase account has no email address.'))
             # Only trust the email once Firebase has verified it (Google accounts always are),
             # otherwise anyone could claim someone else's address
             if not claims.get('email_verified', False):
                 raise serializers.ValidationError(
-                    'Verify your email address (check your inbox), then log in again.'
+                    _('Verify your email address (check your inbox), then log in again.')
                 )
             user = User.objects.filter(email__iexact=email).first()
             if user is not None:
@@ -80,7 +81,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 user, created = self._create(uid, email, attrs, claims)
 
         if not user.is_active:
-            raise FirebaseLoginFailed('This account is disabled.')
+            raise FirebaseLoginFailed(_('This account is disabled.'))
         attrs['user'] = user
         attrs['created'] = created
         return attrs
@@ -91,7 +92,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
         old Django password is removed. Otherwise whoever registered the email first could still
         log in with /auth/login/. CHECK_REVOKE_TOKEN also kills the tokens issued with that password."""
         if user.firebase_uid:
-            raise serializers.ValidationError('This email is already linked to another Firebase account.')
+            raise serializers.ValidationError(_('This email is already linked to another Firebase account.'))
         user.firebase_uid = uid
         user.set_unusable_password()
         user.save(update_fields=['firebase_uid', 'password'])
@@ -141,7 +142,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     def validate_profile_picture(self, value):
         if value and value.size > 5 * 1024 * 1024:
-            raise serializers.ValidationError('The picture must be smaller than 5 MB.')
+            raise serializers.ValidationError(_('The picture must be smaller than 5 MB.'))
         return value
 
 

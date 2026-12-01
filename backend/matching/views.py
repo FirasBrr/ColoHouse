@@ -66,29 +66,36 @@ def shares_a_request(user, other_user):
     ).exists()
 
 
-class MatchDetailView(generics.GenericAPIView):
-    """Compatibility with one person, even if a hard filter fails (`compatible` + `reasons` say why).
+def match_with(request, user_id, language):
+    """(other user, match dict, failed hard filters) for the compatibility with one person.
 
     Privacy: only for people who opted in to matching (looking_for_room) or who share a housing
     request with me (e.g. the host checking who sent a request); 404 for everyone else.
+    Used by MatchDetailView and by the AI explanation (ai app).
     """
+    other_user = get_object_or_404(
+        User.objects.select_related('city').exclude(pk=request.user.pk), pk=user_id, is_active=True
+    )
+    try:
+        other = other_user.roommate_profile
+    except ObjectDoesNotExist:
+        # Preferences never filled in: every criterion counts as "missing" (half points)
+        other = RoommateProfile(user=other_user)
+    if not (other.looking_for_room or shares_a_request(request.user, other_user)):
+        raise Http404
+
+    me = my_profile(request.user)
+    match = compute_match(me, other, language)
+    reasons = [reason for reason in incompatibilities(me, other) if reason != 'not_looking']
+    return other_user, match, reasons
+
+
+class MatchDetailView(generics.GenericAPIView):
+    """Compatibility with one person, even if a hard filter fails (`compatible` + `reasons` say why)."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, user_id):
-        other_user = get_object_or_404(
-            User.objects.select_related('city').exclude(pk=request.user.pk), pk=user_id, is_active=True
-        )
-        try:
-            other = other_user.roommate_profile
-        except ObjectDoesNotExist:
-            # Preferences never filled in: every criterion counts as "missing" (half points)
-            other = RoommateProfile(user=other_user)
-        if not (other.looking_for_room or shares_a_request(request.user, other_user)):
-            raise Http404
-
-        me = my_profile(request.user)
-        match = compute_match(me, other, request.user.language)
-        reasons = [reason for reason in incompatibilities(me, other) if reason != 'not_looking']
+        other_user, match, reasons = match_with(request, user_id, request.user.language)
         return Response({
             'user': PublicUserSerializer(other_user, context={'request': request}).data,
             'city': other_user.city.name if other_user.city else None,

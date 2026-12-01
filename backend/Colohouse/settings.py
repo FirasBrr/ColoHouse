@@ -10,23 +10,34 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Secrets and machine-specific values live in backend/.env (never committed, see .env.example)
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-^x*n35fbh@jhl%+c@2#kxkw0oo&8&h^1-nf=$o%^wqq(^82^j2'
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('SECRET_KEY is missing: copy .env.example to .env and fill it in.')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '10.0.2.2']
+# 10.0.2.2 is the PC seen from the Android emulator
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost,10.0.2.2').split(',')
 
 
 # Application definition
@@ -39,18 +50,23 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework_simplejwt',   # only for its translations (token error messages in fr/ar)
     'accounts',
     'housing',
     'notifications',
     'chat',
     'matching',
+    'ai',
     'corsheaders',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Activates the language of the Accept-Language header (en / fr / ar) for each request
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -84,11 +100,11 @@ WSGI_APPLICATION = 'Colohouse.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'colohouse',
-        'USER': 'colohouse',
-        'PASSWORD': 'colohouse',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': os.environ.get('DB_NAME', 'colohouse'),
+        'USER': os.environ.get('DB_USER', 'colohouse'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
 
@@ -115,7 +131,17 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en-us'   # default when the request has no Accept-Language header
+
+# Languages of the API messages (the app sends Accept-Language: en, fr or ar)
+LANGUAGES = [
+    ('en', 'English'),
+    ('fr', 'Français'),
+    ('ar', 'العربية'),
+]
+
+# Our translations: locale/<lang>/LC_MESSAGES/django.po (+ the compiled django.mo)
+LOCALE_PATHS = [BASE_DIR / 'locale']
 
 TIME_ZONE = 'UTC'
 
@@ -151,6 +177,33 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # Rate limiting: per IP for anonymous requests, per account once logged in
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '60/minute',
+        'user': '300/minute',
+        'auth': '10/minute',   # login / register / Firebase login: slows down password guessing
+        'ai': '10/minute',     # Gemini calls (free quota)
+    },
+    # Opt-in pagination: ?limit=20&offset=40 returns {count, next, previous, results};
+    # without ?limit the lists stay plain arrays (what the Flutter app reads)
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
+    # OpenAPI schema for Swagger (/api/docs/)
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# Tests send hundreds of requests in a few seconds: no rate limits there (the throttling tests turn them on)
+if 'test' in sys.argv:
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {scope: None for scope in REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'ColoHouse API',
+    'DESCRIPTION': 'Student housing and roommate matching. Log in with /api/auth/login/ and use "Bearer <access>".',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
 
 SIMPLE_JWT = {
@@ -163,5 +216,9 @@ SIMPLE_JWT = {
 # Firebase Admin SDK service account key (never commit this file, it is in .gitignore)
 FIREBASE_KEY_PATH = BASE_DIR / 'firebase-key.json'
 
+# Gemini (AI search and match explanations). Without a key the app uses its non-AI fallbacks.
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash')
+
 # --- CORS (development only) ---
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = DEBUG

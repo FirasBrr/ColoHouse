@@ -1,5 +1,6 @@
 import logging
 
+from django.utils.translation import gettext as _
 from google.api_core import exceptions as google_exceptions
 from google.api_core.retry import Retry
 
@@ -37,7 +38,7 @@ def sync_conversation(conversation):
         }, merge=True, retry=RETRY, timeout=TIMEOUT)
     except google_exceptions.GoogleAPIError as error:
         logger.exception('Firestore sync of conversation %s failed', conversation.pk)
-        raise FirebaseUnavailable('The chat is not available right now. Try again later.') from error
+        raise FirebaseUnavailable(_('The chat is not available right now. Try again later.')) from error
 
 
 def try_sync_conversation(conversation):
@@ -56,7 +57,7 @@ def get_message(conversation, message_id):
         )
     except google_exceptions.GoogleAPIError as error:
         logger.exception('Firestore read of message %s failed', message_id)
-        raise FirebaseUnavailable('The chat is not available right now. Try again later.') from error
+        raise FirebaseUnavailable(_('The chat is not available right now. Try again later.')) from error
     return snapshot.to_dict() if snapshot.exists else None
 
 
