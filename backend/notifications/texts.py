@@ -22,6 +22,11 @@ TEXTS = {
         'fr': ('Nouveau message de {sender}', '{text}'),
         'ar': ('رسالة جديدة من {sender}', '{text}'),
     },
+    NotificationType.ACCOUNT_VERIFIED: {
+        'en': ('Your account is verified', 'You now have the verified badge: hosts and students can trust your profile.'),
+        'fr': ('Votre compte est vérifié', 'Vous avez maintenant le badge vérifié : propriétaires et étudiants peuvent faire confiance à votre profil.'),
+        'ar': ('تم توثيق حسابك', 'أصبحت لديك شارة التوثيق: يمكن للمؤجرين والطلاب الوثوق بملفك الشخصي.'),
+    },
 }
 
 SOMEONE = {'en': 'Someone', 'fr': 'Quelqu’un', 'ar': 'شخص ما'}

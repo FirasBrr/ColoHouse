@@ -3,6 +3,7 @@ import shutil
 import tempfile
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -11,6 +12,7 @@ from firebase_admin import auth as firebase_auth
 from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
+from notifications.models import Notification, NotificationType
 from .firebase import FirebaseUnavailable
 from .models import City, RoommateProfile, User
 
@@ -621,3 +623,38 @@ class ApiDocsTests(TestCase):
         response = self.client.get(reverse('schema'))
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'/api/listings/', response.content)
+
+
+class VerificationNotificationTests(TestCase):
+    """Verifying a user in the admin notifies them, so the app shows the badge at once."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('admin@colohouse.com', 'StrongPass123!')
+        self.user = User.objects.create_user('student@colohouse.com', 'StrongPass123!', language='fr')
+        self.client.force_login(self.admin)
+
+    def test_verify_action_notifies_only_new_verifications(self):
+        already = User.objects.create_user('verified@colohouse.com', 'StrongPass123!', is_verified=True)
+        self.client.post(reverse('admin:accounts_user_changelist'), {
+            'action': 'mark_verified', '_selected_action': [self.user.pk, already.pk],
+        })
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_verified)
+        notification = Notification.objects.get(user=self.user)
+        self.assertEqual(notification.type, NotificationType.ACCOUNT_VERIFIED)
+        self.assertEqual(notification.data, {'screen': 'profile'})
+        self.assertEqual(notification.title, 'Votre compte est vérifié')
+        self.assertFalse(Notification.objects.filter(user=already).exists())
+
+    def test_ticking_the_box_on_the_user_page_notifies(self):
+        model_admin = admin.site._registry[User]
+        form = type('Form', (), {'changed_data': ['is_verified']})()
+        self.user.is_verified = True
+        model_admin.save_model(None, self.user, form, change=True)
+        self.assertTrue(Notification.objects.filter(user=self.user, type=NotificationType.ACCOUNT_VERIFIED).exists())
+
+        # Unticking it does not send anything
+        Notification.objects.all().delete()
+        self.user.is_verified = False
+        model_admin.save_model(None, self.user, form, change=True)
+        self.assertFalse(Notification.objects.exists())

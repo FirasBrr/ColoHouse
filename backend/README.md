@@ -22,7 +22,8 @@ Django + Django REST Framework + JWT (SimpleJWT) + PostgreSQL, with Firebase (Fi
 
 **Sprint 3: notifications, chat, matching (backend)**
 - Push notifications (Firebase Cloud Messaging) + notification history with unread counter:
-  new request (to the host), request accepted / declined (to the sender), new chat message
+  new request (to the host), request accepted / declined (to the sender), new chat message,
+  account verified by an admin (the app refreshes the profile at once)
 - Texts in the user's language (`language`: `en`, `fr`, `ar`)
 - API messages (errors) in the app's language, from the `Accept-Language` header (`en`, `fr`, `ar`)
 - Chat: a conversation is opened when a request is accepted; messages are written by the app in Cloud Firestore
@@ -531,6 +532,7 @@ After login (and each time `FirebaseMessaging.instance.onTokenRefresh` fires):
 | Request accepted | sender | `request_accepted` | `screen: "conversation"`, `request_id`, `conversation_id` |
 | Request declined | sender | `request_declined` | `screen: "sent_requests"`, `request_id` |
 | New chat message | the other person | `new_message` | `screen: "conversation"`, `conversation_id` |
+| Account verified (admin action or the box on the user's page) | that user | `account_verified` | `screen: "profile"` |
 
 - Texts are in the receiver's `language` (e.g. "Nouvelle demande de logement").
 - A push is only sent when `push_enabled` is on and `notify_requests` (requests) / `notify_messages` (messages) is on.
