@@ -8,6 +8,7 @@ import '../../../../core/errors/auth_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/listing.dart';
+import 'widgets/photo_gallery_screen.dart';
 import '../../../l10n/app_localizations.dart';
 
 class ListingDetailsScreen extends ConsumerStatefulWidget {
@@ -21,6 +22,28 @@ class ListingDetailsScreen extends ConsumerStatefulWidget {
 class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
   bool _sendingRequest = false;
   bool _isFavorite = false;
+  // Header photo carousel
+  final _photoController = PageController();
+  int _photoIndex = 0;
+
+  @override
+  void dispose() {
+    _photoController.dispose();
+    super.dispose();
+  }
+
+  void _openGallery(HousingListing listing, int index) {
+    openPhotoGallery(
+      context,
+      urls: [for (final photo in listing.photos) photo.image],
+      heroTags: [for (final photo in listing.photos) listingPhotoHeroTag(listing.id, photo.id)],
+      initialIndex: index,
+      // The header follows the gallery, so closing it flies back to the photo being viewed
+      onPageChanged: (i) {
+        if (_photoController.hasClients) _photoController.jumpToPage(i);
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -199,8 +222,34 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                       background: Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.network(coverUrl, fit: BoxFit.cover),
-                          Container(
+                          // Swipe between the photos, tap to open them full screen
+                          if (listing.photos.isEmpty)
+                            Image.network(coverUrl, fit: BoxFit.cover)
+                          else
+                            PageView.builder(
+                              controller: _photoController,
+                              itemCount: listing.photos.length,
+                              onPageChanged: (i) => setState(() => _photoIndex = i),
+                              itemBuilder: (_, i) {
+                                final photo = listing.photos[i];
+                                return GestureDetector(
+                                  onTap: () => _openGallery(listing, i),
+                                  child: Hero(
+                                    tag: listingPhotoHeroTag(listing.id, photo.id),
+                                    child: Image.network(
+                                      photo.image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        color: context.colors.surfaceLow,
+                                        child: Icon(Icons.broken_image, color: context.colors.outline),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          // The shading must not catch the swipes and taps meant for the photos
+                          IgnorePointer(child: Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
@@ -213,19 +262,31 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                 stops: const [0.0, 0.5, 1.0],
                               ),
                             ),
-                          ),
+                          )),
+                          if (listing.photos.length > 1)
+                            Positioned(
+                              left: 0, right: 0, bottom: 22,
+                              child: IgnorePointer(child: PhotoDots(count: listing.photos.length, index: _photoIndex)),
+                            ),
                           if (listing.photos.isNotEmpty)
                             PositionedDirectional(
                               bottom: 16, end: 16,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(99)),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.photo_camera, size: 14, color: Colors.white),
-                                    const SizedBox(width: 4),
-                                    Text(l10n.listingPhotoCount(listing.photos.length), style: const TextStyle(fontSize: 11, color: Colors.white)),
-                                  ],
+                              child: IgnorePointer(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(99)),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.photo_camera, size: 14, color: Colors.white),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        listing.photos.length > 1
+                                            ? '${_photoIndex + 1} / ${listing.photos.length}'
+                                            : l10n.listingPhotoCount(listing.photos.length),
+                                        style: const TextStyle(fontSize: 11, color: Colors.white),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -360,16 +421,20 @@ class _ListingDetailsScreenState extends ConsumerState<ListingDetailsScreen> {
                                       itemCount: galleryPhotos.length,
                                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                                       itemBuilder: (context, index) {
-                                        return ClipRRect(
-                                          borderRadius: BorderRadius.circular(12),
-                                          child: Image.network(
-                                            galleryPhotos[index].image,
-                                            width: 160,
-                                            height: 120,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Container(
-                                              width: 160, height: 120, color: context.colors.surfaceLow,
-                                              child: Icon(Icons.broken_image, color: context.colors.outline),
+                                        // Thumbnails are photos 2..n: open the gallery on the same one
+                                        return GestureDetector(
+                                          onTap: () => _openGallery(listing, index + 1),
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Image.network(
+                                              galleryPhotos[index].image,
+                                              width: 160,
+                                              height: 120,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => Container(
+                                                width: 160, height: 120, color: context.colors.surfaceLow,
+                                                child: Icon(Icons.broken_image, color: context.colors.outline),
+                                              ),
                                             ),
                                           ),
                                         );
