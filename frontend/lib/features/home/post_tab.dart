@@ -14,6 +14,9 @@ import '../../l10n/app_localizations.dart';
 import '../../core/errors/auth_exception.dart';
 import '../auth/providers/auth_provider.dart';
 import '../auth/ui/widgets/auth_field.dart';
+import '../ai/data/ai_api.dart';
+import '../ai/providers/ai_providers.dart';
+import '../ai/ui/ai_draft_card.dart';
 
 class PostTab extends ConsumerStatefulWidget {
   const PostTab({super.key});
@@ -40,6 +43,9 @@ class _PostTabState extends ConsumerState<PostTab> {
   final List<XFile> _selectedImages = []; 
   bool _loading = false;
   String? _error;
+  // Snap & Post
+  bool _drafting = false;
+  ListingDraft? _draft;
 
   @override
   void dispose() {
@@ -59,6 +65,37 @@ class _PostTabState extends ConsumerState<PostTab> {
           _selectedImages.removeRange(5, _selectedImages.length); // Max 5 photos
         }
       });
+    }
+  }
+
+  // Snap & Post: Gemini looks at the photos and fills in the form; the host checks it before publishing
+  Future<void> _fillWithAi() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _drafting = true);
+    try {
+      final draft = await ref.read(aiApiProvider).listingDraft(
+            _selectedImages.map((image) => image.path).toList(),
+            cityId: _cityId,
+          );
+      if (!mounted) return;
+      if (!draft.byAi) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.aiDraftUnavailable)));
+      } else if (!draft.isRoom) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.aiDraftNotRoom), backgroundColor: context.colors.error));
+      } else {
+        _title.text = draft.title;
+        _desc.text = draft.amenities.isEmpty
+            ? draft.description
+            : '${draft.description}\n\n${l10n.aiDraftIncluded(draft.amenities.join(', '))}';
+        if (_rent.text.trim().isEmpty && draft.suggestedRent != null) _rent.text = '${draft.suggestedRent}';
+        if (draft.roomType != null) _roomType = draft.roomType!;
+      }
+      setState(() => _draft = draft);
+    } on AuthException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message), backgroundColor: context.colors.error));
+    } finally {
+      if (mounted) setState(() => _drafting = false);
     }
   }
 
@@ -112,9 +149,13 @@ class _PostTabState extends ConsumerState<PostTab> {
         if (!mounted) return;
         _title.clear(); _desc.clear(); _rent.clear(); _deposit.clear();
         _address.clear(); _rules.clear();
-        setState(() => _selectedImages.clear());
+        setState(() {
+          _selectedImages.clear();
+          _draft = null;
+        });
         
-        ref.invalidate(listingsProvider('')); 
+        ref.invalidate(listingsProvider(''));
+        ref.invalidate(myListingsProvider);
         context.go('/search'); 
       }
     } on AuthException catch (e) {
@@ -234,6 +275,10 @@ class _PostTabState extends ConsumerState<PostTab> {
                     ),
                   ),
                 ),
+                if (_selectedImages.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  AiDraftCard(loading: _drafting, draft: _draft, onPressed: _fillWithAi),
+                ],
                 const SizedBox(height: 24),
 
                 // ===== DETAILS SECTION =====
@@ -258,6 +303,8 @@ class _PostTabState extends ConsumerState<PostTab> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      // initialValue is only read once: the key rebuilds the field when the AI picks the room type
+                      key: ValueKey(_roomType),
                       initialValue: _roomType,
                       decoration: InputDecoration(labelText: l10n.homeRoomType, border: const OutlineInputBorder()),
                       items: [
