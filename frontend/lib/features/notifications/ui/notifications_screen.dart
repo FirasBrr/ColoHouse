@@ -84,8 +84,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     final location = notificationLocation(n.data);
     if (location == '/notifications') return;
-    if (location.startsWith('/chat')) {
-      // Requests / sent / messages are tabs of the home shell
+    if (location.startsWith('/chat') || location == '/profile') {
+      // Requests / sent / messages and the profile are tabs of the home shell
       context.go(location);
       return;
     }

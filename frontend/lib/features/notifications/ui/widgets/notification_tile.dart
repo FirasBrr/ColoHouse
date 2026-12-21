@@ -135,6 +135,7 @@ class NotificationTile extends StatelessWidget {
     'request_accepted' => (Icons.check_rounded, colors.primaryDark, colors.secondaryContainer),
     'request_declined' => (Icons.close_rounded, colors.error, colors.errorContainer),
     'new_message' => (Icons.chat_bubble_outline_rounded, colors.secondary, colors.primary.withValues(alpha: 0.12)),
+    'account_verified' => (Icons.verified_rounded, colors.primaryDark, colors.secondaryContainer),
     _ => (Icons.notifications_outlined, colors.onSurfaceVariant, colors.surfaceLow),
   };
 }
