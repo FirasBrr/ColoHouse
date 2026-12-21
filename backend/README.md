@@ -227,6 +227,7 @@ To change or add a message:
 |---|---|---|
 | POST 🔒 | `/api/ai/search/` | A search sentence → the filters of `GET /api/listings/` |
 | GET 🔒 | `/api/ai/matches/<user_id>/explain/` | The compatibility with one person explained in plain words |
+| POST 🔒 | `/api/ai/listing-draft/` | Snap & Post: photos of a room → title, description, room type, amenities + suggested rent |
 
 ---
 
