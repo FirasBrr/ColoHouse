@@ -1,15 +1,20 @@
 """What the AI does in ColoHouse (Gemini), each with a fallback that works without it:
 - turn a search sentence into the filters of GET /api/listings/
 - explain a compatibility score in plain words (the score itself always comes from matching/engine.py)
+- "Snap & Post": write a listing from its photos (the suggested rent is computed by Django, not the AI)
 """
 import hashlib
+import io
 import json
 import re
+import statistics
 
 from django.core.cache import cache
 from django.utils import timezone
+from PIL import Image
 
-from accounts.models import City
+from accounts.models import City, RoomType
+from housing.models import HousingListing, ListingStatus
 from housing.serializers import ListingSearchSerializer
 from .gemini import GeminiUnavailable, generate_json
 
@@ -153,3 +158,91 @@ def explain_match(match, reasons, language):
         return {'explanation': match['explanation'], 'source': 'fallback'}
     cache.set(key, text, EXPLANATION_CACHE_SECONDS)
     return {'explanation': text, 'source': 'ai'}
+
+
+# ---------------- Snap & Post: listing draft from photos ----------------
+
+MAX_IMAGE_SIDE = 1024   # photos are shrunk before being sent: faster, and far below Gemini's size limit
+MAX_AMENITIES = 8
+
+DRAFT_SCHEMA = {
+    'type': 'OBJECT',
+    'properties': {
+        'is_room': {'type': 'BOOLEAN'},
+        'room_type': {'type': 'STRING', 'enum': ['private', 'shared', 'studio']},
+        'title': {'type': 'STRING'},
+        'description': {'type': 'STRING'},
+        'amenities': {'type': 'ARRAY', 'items': {'type': 'STRING'}},
+    },
+    'required': ['is_room', 'room_type', 'title', 'description', 'amenities'],
+}
+
+DRAFT_PROMPT = """You help a host in Tunisia publish a room for students on a housing app.
+Look at the {count} photo(s) of the place and write the listing in {language}.
+
+Rules:
+- Describe only what you can see. Never invent the location, the price, the distance to a university,
+  or anything that is not visible in the photos.
+- title: short and attractive, at most 60 characters (e.g. "Bright private room with a desk").
+- description: 3 to 5 friendly sentences for students about the space, the light, the furniture and the atmosphere.
+- amenities: up to 8 short labels of what is visible (e.g. bed, desk, wardrobe, big window, balcony, kitchen,
+  sofa, air conditioning), written in {language}.
+- room_type: "studio" if the bed and a kitchen are in the same independent space, "shared" if there are
+  several beds, otherwise "private".
+- is_room: false if the photos do not show the inside of a home (e.g. a building from outside, a person, a document)."""
+
+
+def prepare_photo(photo):
+    """JPEG bytes of the photo, at most MAX_IMAGE_SIDE pixels wide or high."""
+    photo.seek(0)
+    image = Image.open(photo)
+    image = image.convert('RGB')
+    image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
+    buffer = io.BytesIO()
+    image.save(buffer, format='JPEG', quality=80)
+    return buffer.getvalue()
+
+
+def suggested_rent(room_type, city):
+    """Median rent of the similar active listings (same room type, in the city when there are enough).
+    Computed by Django from real listings: the AI never sets a price. Returns (rent or None, how many listings)."""
+    listings = HousingListing.objects.filter(status=ListingStatus.ACTIVE, owner__is_active=True)
+    if room_type:
+        listings = listings.filter(room_type=room_type)
+    if city is not None and listings.filter(city=city).count() >= 2:
+        listings = listings.filter(city=city)
+    rents = list(listings.values_list('rent', flat=True))
+    if not rents:
+        return None, 0
+    return int(round(statistics.median(rents) / 10) * 10), len(rents)
+
+
+def clean_draft(raw):
+    """Keeps the AI's answer within the limits of a listing (it can be wrong or too long)."""
+    room_type = raw.get('room_type')
+    amenities = [str(item).strip()[:40] for item in raw.get('amenities') or [] if str(item).strip()]
+    return {
+        'is_room': bool(raw.get('is_room', True)),
+        'room_type': room_type if room_type in RoomType.values else None,
+        'title': str(raw.get('title') or '').strip()[:120],
+        'description': str(raw.get('description') or '').strip()[:3000],
+        'amenities': amenities[:MAX_AMENITIES],
+    }
+
+
+def listing_draft(photos, city, language):
+    """A listing written by Gemini from its photos, with a suggested rent from similar listings.
+    {'source': 'ai' | 'fallback', ...}: without the AI, only the rent suggestion is filled in."""
+    prompt = DRAFT_PROMPT.format(count=len(photos), language=LANGUAGE_NAMES.get(language, 'English'))
+    try:
+        images = [('image/jpeg', prepare_photo(photo)) for photo in photos]
+        draft = clean_draft(generate_json(prompt, DRAFT_SCHEMA, images=images))
+        source = 'ai'
+    except (GeminiUnavailable, OSError):
+        draft = {'is_room': True, 'room_type': None, 'title': '', 'description': '', 'amenities': []}
+        source = 'fallback'
+    if not draft['is_room']:
+        # Not the inside of a home: nothing to publish from these photos
+        draft.update(title='', description='', amenities=[], room_type=None)
+    rent, count = suggested_rent(draft['room_type'], city) if draft['is_room'] else (None, 0)
+    return {**draft, 'suggested_rent': rent, 'similar_listings': count, 'source': source}

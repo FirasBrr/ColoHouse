@@ -703,6 +703,28 @@ quota reached, invalid answer). Limited to 10 calls per minute per account (`429
 - Only the numbers of the breakdown are sent to Gemini (budgets, levels 1–5, km...), never a name, email or phone.
 - Cached for 7 days (same data = no new Gemini call). Fallback = the engine's `explanation` sentence.
 
+**Snap & Post (write a listing from its photos):** `POST /api/ai/listing-draft/` as multipart:
+`photos` (1 to 4 images, the field repeated, 5 MB max each) and optionally `city` (id) → `200`
+```json
+{
+  "is_room": true,
+  "room_type": "private",
+  "title": "Cozy and bright private room with desk and plants",
+  "description": "Welcome to this cozy private room featuring a comfortable bed...",
+  "amenities": ["bed", "desk", "nightstand", "big window", "sofa"],
+  "suggested_rent": 420,
+  "similar_listings": 2,
+  "source": "ai"
+}
+```
+- Gemini looks at the photos (shrunk to 1024 px first) and writes the title, description, room type and visible
+  amenities in the language of `Accept-Language`. It is told to describe only what it sees (no invented location or price).
+- `is_room: false` when the photos don't show the inside of a home (e.g. a building from outside): the text stays empty.
+- `suggested_rent` is computed by Django, not the AI: the median rent of the active listings with the same room type
+  (in that city when it has at least 2), rounded to 10 TND; `similar_listings` says how many were used.
+- Nothing is saved: the app fills its "Post a listing" form and the host checks it before publishing.
+- Fallback without the AI: empty text, `"source": "fallback"`, the rent suggestion still works.
+
 ## How the app should use it
 
 1. **Sign up / log in with FirebaseAuth** (email/password or Google) → `POST /api/auth/firebase/` with the Firebase ID token.
