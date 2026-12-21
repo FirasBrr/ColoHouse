@@ -1761,4 +1761,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listingPhotosAdded => 'تمت إضافة الصور';
+
+  @override
+  String get aiDraftButton => 'اكتب إعلاني بالذكاء الاصطناعي';
+
+  @override
+  String get aiDraftAgain => 'أعد الكتابة';
+
+  @override
+  String get aiDraftSubtitle =>
+      'ينظر Gemini إلى صورك ويملأ النموذج نيابة عنك. راجعه قبل النشر.';
+
+  @override
+  String get aiDraftLoading => 'Gemini ينظر إلى صورك…';
+
+  @override
+  String get aiDraftDone =>
+      'تمت التعبئة بالذكاء الاصطناعي من صورك. راجع كل شيء قبل النشر.';
+
+  @override
+  String aiDraftRent(int rent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إعلانًا مشابهًا',
+      few: '$count إعلانات مشابهة',
+      two: 'إعلانين مشابهين',
+      one: 'إعلان مشابه واحد',
+    );
+    return 'الإيجار المقترح: $rent دينار، استنادًا إلى $_temp0.';
+  }
+
+  @override
+  String aiDraftIncluded(String items) {
+    return 'يشمل: $items';
+  }
+
+  @override
+  String get aiDraftNotRoom =>
+      'هذه الصور لا تُظهر داخل غرفة. أضف صورًا للغرفة نفسها.';
+
+  @override
+  String get aiDraftUnavailable =>
+      'الذكاء الاصطناعي غير متاح حاليًا. املأ النموذج بنفسك.';
 }

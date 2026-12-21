@@ -1774,4 +1774,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listingPhotosAdded => 'Photos ajoutées';
+
+  @override
+  String get aiDraftButton => 'Rédiger mon annonce avec l\'IA';
+
+  @override
+  String get aiDraftAgain => 'Rédiger à nouveau';
+
+  @override
+  String get aiDraftSubtitle =>
+      'Gemini regarde vos photos et remplit le formulaire pour vous. Vous vérifiez avant de publier.';
+
+  @override
+  String get aiDraftLoading => 'Gemini regarde vos photos…';
+
+  @override
+  String get aiDraftDone =>
+      'Rempli par l\'IA à partir de vos photos. Vérifiez tout avant de publier.';
+
+  @override
+  String aiDraftRent(int rent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count annonces similaires',
+      one: '1 annonce similaire',
+    );
+    return 'Loyer suggéré : $rent TND, d\'après $_temp0.';
+  }
+
+  @override
+  String aiDraftIncluded(String items) {
+    return 'Inclus : $items';
+  }
+
+  @override
+  String get aiDraftNotRoom =>
+      'Ces photos ne montrent pas l\'intérieur d\'une chambre. Ajoutez des photos de la chambre.';
+
+  @override
+  String get aiDraftUnavailable =>
+      'L\'IA n\'est pas disponible pour le moment. Remplissez le formulaire vous-même.';
 }

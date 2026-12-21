@@ -8,6 +8,7 @@ class NotificationType(models.TextChoices):
     REQUEST_ACCEPTED = 'request_accepted', 'Request accepted'
     REQUEST_DECLINED = 'request_declined', 'Request declined'
     NEW_MESSAGE = 'new_message', 'New message'
+    ACCOUNT_VERIFIED = 'account_verified', 'Account verified'
 
 
 class Notification(models.Model):

@@ -213,9 +213,15 @@ class PushService {
     );
   }
 
-  /// Back in the app: the badge and lists may be outdated, and the open chat's new messages are read.
+  /// Back in the app: the profile, badge and lists may be outdated, and the open chat's new messages are read.
   void _onResume() {
     if (_ref.read(authProvider).status != AuthStatus.authenticated) return;
+    // E.g. verified by an admin while the app was in the background
+    _ref.read(authProvider.notifier).refreshUser();
+    // New listings from others, or a listing approved / hidden by an admin
+    _ref.invalidate(listingsProvider);
+    _ref.invalidate(myListingsProvider);
+    _ref.invalidate(listingDetailsProvider);
     _ref.invalidate(unreadCountProvider);
     _ref.invalidate(notificationsProvider);
     _ref.invalidate(conversationsProvider);
@@ -248,8 +254,14 @@ class PushService {
       case 'request_accepted':
         _ref.invalidate(sentRequestsProvider);
         _ref.invalidate(conversationsProvider);
+        // An open listing page shows the unlocked address right away
+        _ref.invalidate(listingDetailsProvider);
       case 'request_declined':
         _ref.invalidate(sentRequestsProvider);
+        _ref.invalidate(listingDetailsProvider);
+      case 'account_verified':
+        // The verified badge shows at once on every screen that watches the user
+        _ref.read(authProvider.notifier).refreshUser();
     }
   }
 

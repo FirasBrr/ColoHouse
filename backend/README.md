@@ -22,7 +22,8 @@ Django + Django REST Framework + JWT (SimpleJWT) + PostgreSQL, with Firebase (Fi
 
 **Sprint 3: notifications, chat, matching (backend)**
 - Push notifications (Firebase Cloud Messaging) + notification history with unread counter:
-  new request (to the host), request accepted / declined (to the sender), new chat message
+  new request (to the host), request accepted / declined (to the sender), new chat message,
+  account verified by an admin (the app refreshes the profile at once)
 - Texts in the user's language (`language`: `en`, `fr`, `ar`)
 - API messages (errors) in the app's language, from the `Accept-Language` header (`en`, `fr`, `ar`)
 - Chat: a conversation is opened when a request is accepted; messages are written by the app in Cloud Firestore
@@ -226,6 +227,7 @@ To change or add a message:
 |---|---|---|
 | POST 🔒 | `/api/ai/search/` | A search sentence → the filters of `GET /api/listings/` |
 | GET 🔒 | `/api/ai/matches/<user_id>/explain/` | The compatibility with one person explained in plain words |
+| POST 🔒 | `/api/ai/listing-draft/` | Snap & Post: photos of a room → title, description, room type, amenities + suggested rent |
 
 ---
 
@@ -531,6 +533,7 @@ After login (and each time `FirebaseMessaging.instance.onTokenRefresh` fires):
 | Request accepted | sender | `request_accepted` | `screen: "conversation"`, `request_id`, `conversation_id` |
 | Request declined | sender | `request_declined` | `screen: "sent_requests"`, `request_id` |
 | New chat message | the other person | `new_message` | `screen: "conversation"`, `conversation_id` |
+| Account verified (admin action or the box on the user's page) | that user | `account_verified` | `screen: "profile"` |
 
 - Texts are in the receiver's `language` (e.g. "Nouvelle demande de logement").
 - A push is only sent when `push_enabled` is on and `notify_requests` (requests) / `notify_messages` (messages) is on.
@@ -700,6 +703,28 @@ quota reached, invalid answer). Limited to 10 calls per minute per account (`429
 - Written in the language of `Accept-Language`. The `score` is the one of the matching engine, the AI only explains it.
 - Only the numbers of the breakdown are sent to Gemini (budgets, levels 1–5, km...), never a name, email or phone.
 - Cached for 7 days (same data = no new Gemini call). Fallback = the engine's `explanation` sentence.
+
+**Snap & Post (write a listing from its photos):** `POST /api/ai/listing-draft/` as multipart:
+`photos` (1 to 4 images, the field repeated, 5 MB max each) and optionally `city` (id) → `200`
+```json
+{
+  "is_room": true,
+  "room_type": "private",
+  "title": "Cozy and bright private room with desk and plants",
+  "description": "Welcome to this cozy private room featuring a comfortable bed...",
+  "amenities": ["bed", "desk", "nightstand", "big window", "sofa"],
+  "suggested_rent": 420,
+  "similar_listings": 2,
+  "source": "ai"
+}
+```
+- Gemini looks at the photos (shrunk to 1024 px first) and writes the title, description, room type and visible
+  amenities in the language of `Accept-Language`. It is told to describe only what it sees (no invented location or price).
+- `is_room: false` when the photos don't show the inside of a home (e.g. a building from outside): the text stays empty.
+- `suggested_rent` is computed by Django, not the AI: the median rent of the active listings with the same room type
+  (in that city when it has at least 2), rounded to 10 TND; `similar_listings` says how many were used.
+- Nothing is saved: the app fills its "Post a listing" form and the host checks it before publishing.
+- Fallback without the AI: empty text, `"source": "fallback"`, the rent suggestion still works.
 
 ## How the app should use it
 

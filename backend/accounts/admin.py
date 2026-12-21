@@ -1,8 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.db import transaction
+from notifications.models import NotificationType
+from notifications.services import notify
 from .firebase import set_firebase_user_disabled
 from .models import City, RoommateProfile, User
+
+
+def notify_verified(user):
+    """Notification + push: the app refreshes the profile at once and shows the verified badge."""
+    notify(user, NotificationType.ACCOUNT_VERIFIED, data={'screen': 'profile'})
 
 
 @admin.register(User)
@@ -53,8 +60,12 @@ class CustomUserAdmin(UserAdmin):
 
     @admin.action(description='✅ Mark selected users as verified')
     def mark_verified(self, request, queryset):
-        updated = queryset.update(is_verified=True)
-        self.message_user(request, f'{updated} user(s) marked as verified.')
+        users = list(queryset.filter(is_verified=False))
+        for user in users:
+            user.is_verified = True
+            user.save(update_fields=['is_verified'])
+            notify_verified(user)
+        self.message_user(request, f'{len(users)} user(s) marked as verified.')
 
     @admin.action(description='❌ Mark selected users as unverified')
     def mark_unverified(self, request, queryset):
@@ -66,16 +77,28 @@ class CustomUserAdmin(UserAdmin):
         # Can't log in anymore (JWT and Firebase), their tokens stop working, their listings
         # leave the search and they leave the matching. Nothing is deleted.
         users = list(queryset.exclude(pk=request.user.pk).filter(is_active=True))
-        queryset.filter(pk__in=[user.pk for user in users]).update(is_active=False, fcm_token='')
+        for user in users:
+            user.is_active = False
+            user.fcm_token = ''
+            # save() and not update(): the chat signal also removes them from their Firestore chats
+            user.save(update_fields=['is_active', 'fcm_token'])
         self._sync_firebase(users, disabled=True)
         self.message_user(request, f'{len(users)} user(s) suspended.')
 
     @admin.action(description='♻️ Reactivate selected users')
     def reactivate_users(self, request, queryset):
         users = list(queryset.filter(is_active=False))
-        queryset.filter(pk__in=[user.pk for user in users]).update(is_active=True)
+        for user in users:
+            user.is_active = True
+            user.save(update_fields=['is_active'])
         self._sync_firebase(users, disabled=False)
         self.message_user(request, f'{len(users)} user(s) reactivated.')
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        # The "verified" box ticked on the user's page: tell them too
+        if change and 'is_verified' in form.changed_data and obj.is_verified:
+            notify_verified(obj)
 
     def _sync_firebase(self, users, disabled):
         uids = [user.firebase_uid for user in users if user.firebase_uid]

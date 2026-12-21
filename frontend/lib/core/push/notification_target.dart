@@ -9,6 +9,8 @@ String notificationLocation(Map<String, dynamic> data) {
       return '/chat?tab=requests';
     case 'sent_requests':
       return '/chat?tab=sent';
+    case 'profile':
+      return '/profile';
     default:
       return '/notifications';
   }
