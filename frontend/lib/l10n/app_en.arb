@@ -902,5 +902,31 @@
     }
   },
   "listingAddPhotos": "Add photos",
-  "listingPhotosAdded": "Photos added"
+  "listingPhotosAdded": "Photos added",
+  "aiDraftButton": "Write my listing with AI",
+  "aiDraftAgain": "Write it again",
+  "aiDraftSubtitle": "Gemini looks at your photos and fills in the form for you. You check it before publishing.",
+  "aiDraftLoading": "Gemini is looking at your photos…",
+  "aiDraftDone": "Filled in by AI from your photos. Check everything before publishing.",
+  "aiDraftRent": "Suggested rent: {rent} TND, from {count, plural, =1{1 similar listing} other{{count} similar listings}}.",
+  "aiDraftIncluded": "Included: {items}",
+  "aiDraftNotRoom": "These photos don't show the inside of a room. Add photos of the room itself.",
+  "aiDraftUnavailable": "The AI is unavailable right now. Fill in the form yourself.",
+  "@aiDraftRent": {
+    "placeholders": {
+      "rent": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@aiDraftIncluded": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  }
 }

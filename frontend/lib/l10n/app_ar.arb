@@ -509,5 +509,14 @@
   "notifYesterday": "أمس",
   "notifBellUnread": "{count, plural, =1{الإشعارات (إشعار واحد غير مقروء)} =2{الإشعارات (إشعاران غير مقروءين)} few{الإشعارات ({count} إشعارات غير مقروءة)} many{الإشعارات ({count} إشعارًا غير مقروء)} other{الإشعارات ({count} إشعار غير مقروء)}}",
   "listingAddPhotos": "إضافة صور",
-  "listingPhotosAdded": "تمت إضافة الصور"
+  "listingPhotosAdded": "تمت إضافة الصور",
+  "aiDraftButton": "اكتب إعلاني بالذكاء الاصطناعي",
+  "aiDraftAgain": "أعد الكتابة",
+  "aiDraftSubtitle": "ينظر Gemini إلى صورك ويملأ النموذج نيابة عنك. راجعه قبل النشر.",
+  "aiDraftLoading": "Gemini ينظر إلى صورك…",
+  "aiDraftDone": "تمت التعبئة بالذكاء الاصطناعي من صورك. راجع كل شيء قبل النشر.",
+  "aiDraftRent": "الإيجار المقترح: {rent} دينار، استنادًا إلى {count, plural, =1{إعلان مشابه واحد} =2{إعلانين مشابهين} few{{count} إعلانات مشابهة} other{{count} إعلانًا مشابهًا}}.",
+  "aiDraftIncluded": "يشمل: {items}",
+  "aiDraftNotRoom": "هذه الصور لا تُظهر داخل غرفة. أضف صورًا للغرفة نفسها.",
+  "aiDraftUnavailable": "الذكاء الاصطناعي غير متاح حاليًا. املأ النموذج بنفسك."
 }

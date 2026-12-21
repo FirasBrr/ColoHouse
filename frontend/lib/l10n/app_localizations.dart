@@ -3159,6 +3159,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photos added'**
   String get listingPhotosAdded;
+
+  /// No description provided for @aiDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Write my listing with AI'**
+  String get aiDraftButton;
+
+  /// No description provided for @aiDraftAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it again'**
+  String get aiDraftAgain;
+
+  /// No description provided for @aiDraftSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini looks at your photos and fills in the form for you. You check it before publishing.'**
+  String get aiDraftSubtitle;
+
+  /// No description provided for @aiDraftLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini is looking at your photos…'**
+  String get aiDraftLoading;
+
+  /// No description provided for @aiDraftDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in by AI from your photos. Check everything before publishing.'**
+  String get aiDraftDone;
+
+  /// No description provided for @aiDraftRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested rent: {rent} TND, from {count, plural, =1{1 similar listing} other{{count} similar listings}}.'**
+  String aiDraftRent(int rent, int count);
+
+  /// No description provided for @aiDraftIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included: {items}'**
+  String aiDraftIncluded(String items);
+
+  /// No description provided for @aiDraftNotRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'These photos don\'t show the inside of a room. Add photos of the room itself.'**
+  String get aiDraftNotRoom;
+
+  /// No description provided for @aiDraftUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI is unavailable right now. Fill in the form yourself.'**
+  String get aiDraftUnavailable;
 }
 
 class _AppLocalizationsDelegate

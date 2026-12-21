@@ -1746,4 +1746,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingPhotosAdded => 'Photos added';
+
+  @override
+  String get aiDraftButton => 'Write my listing with AI';
+
+  @override
+  String get aiDraftAgain => 'Write it again';
+
+  @override
+  String get aiDraftSubtitle =>
+      'Gemini looks at your photos and fills in the form for you. You check it before publishing.';
+
+  @override
+  String get aiDraftLoading => 'Gemini is looking at your photos…';
+
+  @override
+  String get aiDraftDone =>
+      'Filled in by AI from your photos. Check everything before publishing.';
+
+  @override
+  String aiDraftRent(int rent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count similar listings',
+      one: '1 similar listing',
+    );
+    return 'Suggested rent: $rent TND, from $_temp0.';
+  }
+
+  @override
+  String aiDraftIncluded(String items) {
+    return 'Included: $items';
+  }
+
+  @override
+  String get aiDraftNotRoom =>
+      'These photos don\'t show the inside of a room. Add photos of the room itself.';
+
+  @override
+  String get aiDraftUnavailable =>
+      'The AI is unavailable right now. Fill in the form yourself.';
 }

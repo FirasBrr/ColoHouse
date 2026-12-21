@@ -509,5 +509,14 @@
   "notifYesterday": "hier",
   "notifBellUnread": "{count, plural, =1{Notifications (1 non lue)} other{Notifications ({count} non lues)}}",
   "listingAddPhotos": "Ajouter des photos",
-  "listingPhotosAdded": "Photos ajoutées"
+  "listingPhotosAdded": "Photos ajoutées",
+  "aiDraftButton": "Rédiger mon annonce avec l'IA",
+  "aiDraftAgain": "Rédiger à nouveau",
+  "aiDraftSubtitle": "Gemini regarde vos photos et remplit le formulaire pour vous. Vous vérifiez avant de publier.",
+  "aiDraftLoading": "Gemini regarde vos photos…",
+  "aiDraftDone": "Rempli par l'IA à partir de vos photos. Vérifiez tout avant de publier.",
+  "aiDraftRent": "Loyer suggéré : {rent} TND, d'après {count, plural, =1{1 annonce similaire} other{{count} annonces similaires}}.",
+  "aiDraftIncluded": "Inclus : {items}",
+  "aiDraftNotRoom": "Ces photos ne montrent pas l'intérieur d'une chambre. Ajoutez des photos de la chambre.",
+  "aiDraftUnavailable": "L'IA n'est pas disponible pour le moment. Remplissez le formulaire vous-même."
 }
